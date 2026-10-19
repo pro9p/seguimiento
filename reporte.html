@@ -4304,65 +4304,93 @@
         }
 
         function renderIndAvRanking(rango) {
-            const tipo = document.getElementById('indAvTipoRank').value;
-            const met = document.getElementById('indAvMetricaRank').value;
-            const depF = document.getElementById('fDepartamento').value;
-            let fi = rango.inicio, ff = rango.fin;
-            const fechasP = Object.keys(dailyPickingUsersMap).concat(Object.keys(dailyPackingUsersMap)).sort();
-            if (fechasP.length > 0) {
-                if (!fi || fi < fechasP[0]) fi = fechasP[0];
-                if (!ff || ff > fechasP[fechasP.length - 1]) ff = fechasP[fechasP.length - 1];
-            }
-            const datos = obtenerDatosProductividadRango(tipo, fi, ff, depF);
-            if (!datos || datos.length === 0) {
-                document.getElementById('indAvTop5').innerHTML = '<p class="text-[10px] text-slate-400 text-center py-4">Sin datos en el rango</p>';
-                document.getElementById('indAvBottom5').innerHTML = '<p class="text-[10px] text-slate-400 text-center py-4">Sin datos en el rango</p>';
-                return;
-            }
-            let ordenados;
-            if (met === 'leadTime') ordenados = datos.map(u => ({ ...u, val: u.leadTime || 0 })).filter(u => u.val > 0).sort((a, b) => a.val - b.val);
-            else if (met === 'horasTrabajadas') ordenados = datos.map(u => ({ ...u, val: u.horasTrabajadas || 0 })).filter(u => u.val > 0).sort((a, b) => b.val - a.val);
-            else ordenados = datos.map(u => ({ ...u, val: u[met] || 0 })).sort((a, b) => b.val - a.val);
-            if (ordenados.length === 0) {
-                document.getElementById('indAvTop5').innerHTML = '<p class="text-[10px] text-slate-400 text-center py-4">Sin datos para esta métrica</p>';
-                document.getElementById('indAvBottom5').innerHTML = '<p class="text-[10px] text-slate-400 text-center py-4">Sin datos para esta métrica</p>';
-                return;
-            }
-            const total = ordenados.reduce((s, u) => s + u.val, 0);
-            const prom = total / ordenados.length;
-            const maxVal = ordenados[0]?.val || 1;
-            const top5 = ordenados.slice(0, 5);
-            const bottom5 = ordenados.length > 5 ? ordenados.slice(-5).reverse() : [];
-            function formatearValor(v) {
-                if (met === 'leadTime') return formatearHorasMinutos(v);
-                if (met === 'horasTrabajadas') { const h = Math.floor(v / 60); const m = Math.round(v % 60); return `${h}h ${m}m`; }
-                return fmtNum(v);
-            }
-            function renderItem(u, idx, esTop) {
-                const foto = obtenerFotoUsuario(u.id, u.nombre);
-                const color = esTop ? '#10b981' : '#ef4444';
-                const pct = maxVal > 0 ? (u.val / maxVal) * 100 : 0;
-                const vs = prom > 0 ? ((u.val - prom) / prom) * 100 : 0;
-                const vsTxt = vs >= 0 ? `+${fmtDec(vs, 0)}%` : `${fmtDec(vs, 0)}%`;
-                const vsColor = vs >= 0 ? 'text-emerald-700' : 'text-red-700';
-                return `<div class="flex items-center gap-1.5 p-1 rounded hover:bg-white/60">
-                    <span class="text-[11px] font-black w-5 text-center flex-shrink-0 ${esTop ? 'text-emerald-700' : 'text-red-700'}">${idx + 1}</span>
-                    <img src="${foto}" class="w-6 h-6 rounded-full object-cover border border-white flex-shrink-0">
-                    <div class="flex-1 min-w-0">
-                        <p class="text-[10px] font-bold text-slate-700 truncate" title="${u.nombre}">${u.nombre}</p>
-                        <div class="flex items-center gap-1 mt-0.5">
-                            <div class="flex-1 h-1 bg-slate-200 rounded-full overflow-hidden">
-                                <div class="h-full rounded-full" style="width: ${pct}%; background: ${color};"></div>
-                            </div>
-                            <span class="text-[9px] font-black text-slate-700 whitespace-nowrap">${formatearValor(u.val)}</span>
-                        </div>
+    const tipo = document.getElementById('indAvTipoRank').value;
+    const met = document.getElementById('indAvMetricaRank').value;
+    const depF = document.getElementById('fDepartamento').value;
+    let fi = rango.inicio, ff = rango.fin;
+    const fechasP = Object.keys(dailyPickingUsersMap).concat(Object.keys(dailyPackingUsersMap)).sort();
+    if (fechasP.length > 0) {
+        if (!fi || fi < fechasP[0]) fi = fechasP[0];
+        if (!ff || ff > fechasP[fechasP.length - 1]) ff = fechasP[fechasP.length - 1];
+    }
+    
+    const datos = obtenerDatosProductividadRango(tipo, fi, ff, depF);
+    if (!datos || datos.length === 0) {
+        document.getElementById('indAvTop5').innerHTML = '<p class="text-[10px] text-slate-400 text-center py-4">Sin datos en el rango</p>';
+        document.getElementById('indAvBottom5').innerHTML = '<p class="text-[10px] text-slate-400 text-center py-4">Sin datos en el rango</p>';
+        return;
+    }
+
+    let ordenados;
+    if (met === 'leadTime') ordenados = datos.map(u => ({ ...u, val: u.leadTime || 0 })).filter(u => u.val > 0).sort((a, b) => a.val - b.val);
+    else if (met === 'horasTrabajadas') ordenados = datos.map(u => ({ ...u, val: u.horasTrabajadas || 0 })).filter(u => u.val > 0).sort((a, b) => b.val - a.val);
+    else ordenados = datos.map(u => ({ ...u, val: u[met] || 0 })).sort((a, b) => b.val - a.val);
+
+    if (ordenados.length === 0) {
+        document.getElementById('indAvTop5').innerHTML = '<p class="text-[10px] text-slate-400 text-center py-4">Sin datos para esta métrica</p>';
+        document.getElementById('indAvBottom5').innerHTML = '<p class="text-[10px] text-slate-400 text-center py-4">Sin datos para esta métrica</p>';
+        return;
+    }
+
+    const total = ordenados.reduce((s, u) => s + u.val, 0);
+    const prom = total / ordenados.length;
+
+    // --- NUEVA LÓGICA DE FILTRADO ---
+    let top5, bottom5;
+    
+    if (met === 'leadTime') {
+        top5 = ordenados.slice(0, 5);
+        const mayoresTiempos = ordenados.filter(u => u.val > prom && u.val > 0).sort((a, b) => b.val - a.val);
+        bottom5 = mayoresTiempos.slice(0, 5);
+    } else {
+        const mejores = ordenados.filter(u => u.val >= prom);
+        top5 = mejores.slice(0, 5);
+        if (top5.length === 0) top5 = ordenados.slice(0, 5);
+
+        const peores = ordenados.filter(u => u.val < prom).sort((a, b) => a.val - b.val);
+        bottom5 = peores.slice(0, 5);
+    }
+
+    const maxValTop = top5[0]?.val || 1;
+    const maxValBottom = bottom5.length > 0 ? bottom5[bottom5.length-1]?.val || 1 : 1;
+
+    function formatearValor(v) {
+        if (met === 'leadTime') return formatearHorasMinutos(v);
+        if (met === 'horasTrabajadas') { const h = Math.floor(v / 60); const m = Math.round(v % 60); return `${h}h ${m}m`; }
+        return fmtNum(v);
+    }
+
+    function renderItem(u, idx, esTop) {
+        const foto = obtenerFotoUsuario(u.id, u.nombre);
+        const color = esTop ? '#10b981' : '#ef4444';
+        const base = esTop ? maxValTop : maxValBottom;
+        const pct = base > 0 ? (u.val / base) * 100 : 0;
+        
+        const vs = prom > 0 ? ((u.val - prom) / prom) * 100 : 0;
+        const vsTxt = vs >= 0 ? `+${fmtDec(vs, 0)}%` : `${fmtDec(vs, 0)}%`;
+        const vsColor = vs >= 0 ? 'text-emerald-700' : 'text-red-700';
+
+        return `<div class="flex items-center gap-1.5 p-1 rounded hover:bg-white/60">
+            <span class="text-[11px] font-black w-5 text-center flex-shrink-0 ${esTop ? 'text-emerald-700' : 'text-red-700'}">${idx + 1}</span>
+            <img src="${foto}" class="w-6 h-6 rounded-full object-cover border border-white flex-shrink-0">
+            <div class="flex-1 min-w-0">
+                <p class="text-[10px] font-bold text-slate-700 truncate" title="${u.nombre}">${u.nombre}</p>
+                <div class="flex items-center gap-1 mt-0.5">
+                    <div class="flex-1 h-1 bg-slate-200 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full" style="width: ${Math.min(pct, 100)}%; background: ${color};"></div>
                     </div>
-                    <span class="text-[8px] font-bold ${vsColor} flex-shrink-0">${vsTxt}</span>
-                </div>`;
-            }
-            document.getElementById('indAvTop5').innerHTML = top5.map((u, i) => renderItem(u, i, true)).join('');
-            document.getElementById('indAvBottom5').innerHTML = bottom5.length > 0 ? bottom5.map((u, i) => renderItem(u, i, false)).join('') : '<p class="text-[10px] text-slate-400 text-center py-4">Menos de 5 colaboradores</p>';
-        }
+                    <span class="text-[9px] font-black text-slate-700 whitespace-nowrap">${formatearValor(u.val)}</span>
+                </div>
+            </div>
+            <span class="text-[8px] font-bold ${vsColor} flex-shrink-0">${vsTxt}</span>
+        </div>`;
+    }
+
+    document.getElementById('indAvTop5').innerHTML = top5.map((u, i) => renderItem(u, i, true)).join('');
+    document.getElementById('indAvBottom5').innerHTML = bottom5.length > 0 
+        ? bottom5.map((u, i) => renderItem(u, i, false)).join('') 
+        : '<p class="text-[10px] text-slate-400 text-center py-4">Nadie está por debajo del promedio</p>';
+}
 
         function exportarIndicadoresAvanzados() {
             if (typeof XLSX === 'undefined') { alert('❌ Error: XLSX no cargado'); return; }
