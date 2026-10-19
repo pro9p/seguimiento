@@ -4486,36 +4486,26 @@ function analizarPedidosEstancados() {
     return alertas;
 }
 
-function analizarPersonalBajaProductividad() {
-    const alertas = [];
-    const hoy = new Date();
-    const haceNDias = new Date(); haceNDias.setDate(hoy.getDate() - CONFIG_ALERTAS.diasVentana);
-    const fIni = formatearFechaInput(haceNDias), fFin = formatearFechaInput(hoy);
-    const depF = document.getElementById('fDepartamento')?.value || 'TODOS';
+        if (bajos.length > 0) {
+            bajos.sort((a,b) => a.pedidos - b.pedidos);
+            
+            // Calcular promedio de Lead Time
+            const conLT = evaluables.filter(u => u.leadTime > 0);
+            const promLT = conLT.length > 0 ? conLT.reduce((s,u) => s + u.leadTime, 0) / conLT.length : 0;
 
-    ['picking', 'packing'].forEach(tipo => {
-        const datos = obtenerDatosProductividadRango(tipo, fIni, fFin, depF);
-        if (!datos || datos.length === 0) return;
-
-        const evaluables = datos.filter(u => u.pedidos >= CONFIG_ALERTAS.minPedidosEval);
-        if (evaluables.length < 2) return;
-
-        const promPedidos = evaluables.reduce((s,u) => s + u.pedidos, 0) / evaluables.length;
-        const promSku = evaluables.reduce((s,u) => s + u.sku, 0) / evaluables.length;
-        const promCant = evaluables.reduce((s,u) => s + u.cantidad, 0) / evaluables.length;
-        const umbral = CONFIG_ALERTAS.umbralProductividad / 100;
-        const bajos = [];
-
-        evaluables.forEach(u => {
-            const pctPedidos = promPedidos > 0 ? u.pedidos / promPedidos : 1;
-            const pctSku = promSku > 0 ? u.sku / promSku : 1;
-            const pctCant = promCant > 0 ? u.cantidad / promCant : 1;
-            if (pctPedidos < umbral || pctSku < umbral || pctCant < umbral) {
-                bajos.push({
-                    nombre: u.nombre, pedidos: u.pedidos, sku: u.sku, cantidad: u.cantidad,
-                    leadTime: u.leadTime, foto: obtenerFotoUsuario(u.id, u.nombre)
-                });
-            }
+            alertas.push({
+                id: `baja-prod-${tipo}`, categoria: 'personal', nivel: 'alto',
+                titulo: `👥 Baja productividad en ${tipo === 'picking' ? 'Picking' : 'Packing'}`,
+                mensaje: `${bajos.length} colaborador(es) por debajo del ${CONFIG_ALERTAS.umbralProductividad}% del promedio`,
+                detalle: `Ventana: ${fIni} → ${fFin}`,
+                icono: '👥', timestamp: new Date(), 
+                data: { 
+                    tipo, 
+                    bajos, 
+                    promedios: { pedidos: promPedidos, sku: promSku, cantidad: promCant, leadTime: promLT } 
+                }
+            });
+        }
         });
 
         if (bajos.length > 0) {
