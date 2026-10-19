@@ -4486,11 +4486,20 @@ function analizarPedidosEstancados() {
     return alertas;
 }
 
-        function analizarPersonalBajaProductividad() {
+       function analizarPersonalBajaProductividad() {
     const alertas = [];
-    const hoy = new Date();
-    const haceNDias = new Date(); haceNDias.setDate(hoy.getDate() - CONFIG_ALERTAS.diasVentana);
-    const fIni = formatearFechaInput(haceNDias), fFin = formatearFechaInput(hoy);
+    
+    // Si hay fechas en el dashboard, usar esas. Si no, usar la ventana por defecto
+    let fIni = document.getElementById('fInicio')?.value;
+    let fFin = document.getElementById('fFin')?.value;
+    
+    if (!fIni || !fFin) {
+        const hoy = new Date();
+        const haceNDias = new Date(); haceNDias.setDate(hoy.getDate() - CONFIG_ALERTAS.diasVentana);
+        fIni = formatearFechaInput(haceNDias);
+        fFin = formatearFechaInput(hoy);
+    }
+
     const depF = document.getElementById('fDepartamento')?.value || 'TODOS';
 
     ['picking', 'packing'].forEach(tipo => {
