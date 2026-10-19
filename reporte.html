@@ -1105,7 +1105,7 @@
     <label class="text-slate-600">Zona:</label>
     <select id="filtroZonaPendientes" onchange="aplicarFiltrosPendientes()" class="border rounded px-2 py-1 text-xs bg-white text-slate-700 font-semibold shadow-sm cursor-pointer hover:border-blue-400 transition">
         <option value="TODOS">🌎 Todas las zonas</option>
-        <option value="LOCAL">🏙️ Local (Lima)</option>
+        <option value="LOCAL">🏙️ Local (TRUJILLO)</option>
         <option value="PROVINCIA">🚚 Provincias</option>
     </select>
 </div>
@@ -3924,8 +3924,8 @@
         const prov = String(p['UBIG PROVINCIA'] || '').toUpperCase().trim();
         const dep = String(p['UBIG DEPARTAMENTO'] || '').toUpperCase().trim();
         
-        // Consideramos LOCAL a Lima y Callao (puedes agregar más provincias aquí si lo necesitas)
-        const esLocal = (prov === 'LIMA' || prov === 'CALLAO' || prov.includes('LIMA') || dep === 'LIMA' || dep === 'CALLAO');
+        //  LOCAL TRUJILLO (puedes agregar más provincias aquí si lo necesitas)
+        const esLocal = (prov === 'TRUJILLO' || prov === 'TRUJILLO' || prov.includes('TRUJILLO') || dep === 'LA LIBERTAD' || dep === 'LA LIBERTAD');
 
         if (zona === 'LOCAL' && !esLocal) return false;
         if (zona === 'PROVINCIA' && esLocal) return false;
