@@ -4635,10 +4635,26 @@ function renderPanelAlertas() {
 
 function abrirDetalleAlerta(id) {
     const alerta = alertasActivas.find(a => a.id === id); if (!alerta) return;
+    
     if (alerta.categoria === 'pedidos') {
         const pedidos = alerta.data.pedidos;
-        mostrarModalConDatos(alerta.titulo, alerta.detalle, pedidos.map(p => p.row), {});
-    } else if (alerta.categoria === 'personal') {
+        
+        // Buscamos qué columna de hora corresponde a esta etapa
+        let cH = '';
+        if (alerta.data.etapa === 'RECEPCIONADO') cH = buscarPrimeraColumna(['HORA','RECEP'], ['DIGIT','IMPRES','PREPAR','EMBAL','DESPACH']);
+        else if (alerta.data.etapa === 'PREPARADO') cH = buscarPrimeraColumna(['HORA','PREPAR'], ['DIGIT','IMPRES','RECEP','EMBAL','DESPACH']);
+
+        mostrarModalConDatos(alerta.titulo, alerta.detalle, pedidos.map(p => p.row), { colHoraContexto: cH });
+        
+        // Forzamos a que el modal se abra en modo "Detalle" en lugar de "Resumen por Fecha"
+        setTimeout(() => {
+            document.getElementById('modalResumenSelect').value = 'detalle';
+            modalModoResumen = 'detalle';
+            actualizarModalSegunResumen();
+        }, 50);
+        
+    } 
+    else if (alerta.categoria === 'personal') {
         const bajos = alerta.data.bajos;
         document.getElementById('modalTitulo').innerText = alerta.titulo;
         document.getElementById('modalSubtitulo').innerText = alerta.detalle;
@@ -4646,7 +4662,14 @@ function abrirDetalleAlerta(id) {
         document.getElementById('modalResumenSelect').style.display = 'none';
         const b = document.getElementById('modalInfoBadge'); if (b) { b.classList.add('hidden'); }
         
-        let hh = `<tr><th class="p-2 border-r">Colaborador</th><th class="p-2 border-r text-center">Pedidos</th><th class="p-2 border-r text-center">SKUs</th><th class="p-2 border-r text-center">Unidades</th><th class="p-2 border-r text-right">Lead Time</th></tr>`;
+        let hh = `<tr>
+            <th class="p-2 border-r text-left">Colaborador</th>
+            <th class="p-2 border-r text-center">Pedidos</th>
+            <th class="p-2 border-r text-center">SKUs</th>
+            <th class="p-2 border-r text-center">Unidades</th>
+            <th class="p-2 border-r text-right">Lead Time</th>
+        </tr>`;
+        
         let fh = bajos.map(u => `
             <tr class="border-b hover:bg-slate-50">
                 <td class="p-2 border-r nombre-colab"><img src="${u.foto}" class="foto-mini"> ${u.nombre}</td>
@@ -4656,6 +4679,19 @@ function abrirDetalleAlerta(id) {
                 <td class="p-2 border-r text-right font-semibold text-indigo-600">${formatearHorasMinutos(u.leadTime)}</td>
             </tr>
         `).join('');
+
+        if (alerta.data.promedios) {
+            const p = alerta.data.promedios;
+            fh += `
+            <tr class="bg-slate-100 font-bold border-t-2 border-slate-300">
+                <td class="p-2 border-r text-slate-700">PROMEDIO DEL EQUIPO</td>
+                <td class="p-2 border-r text-center text-slate-700">${fmtNum(Math.round(p.pedidos))}</td>
+                <td class="p-2 border-r text-center text-slate-700">${fmtNum(Math.round(p.sku))}</td>
+                <td class="p-2 border-r text-center text-slate-700">${fmtNum(Math.round(p.cantidad))}</td>
+                <td class="p-2 border-r text-right text-slate-700">${formatearHorasMinutos(p.leadTime)}</td>
+            </tr>`;
+        }
+
         document.getElementById('modal-thead').innerHTML = hh;
         document.getElementById('modal-tbody').innerHTML = fh;
         document.getElementById('modalContadorRegistros').innerText = `${bajos.length} colaboradores en alerta`;
