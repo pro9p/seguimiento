@@ -1666,11 +1666,24 @@
                     for (let i = 1; i < rows.length; i++) {
                         const fila = rows[i]; if (!fila || fila.length === 0) continue;
                         const o = {};
-                        hd.forEach((h, idx) => {
+                                                hd.forEach((h, idx) => {
                             let v = fila[idx];
-                            if (h.toUpperCase().includes('FECHA') && typeof v === 'number' && v > 1) {
-                                const ep = new Date(1899, 11, 30);
-                                v = new Date(ep.getTime() + Math.floor(v) * 86400000);
+                            const colMayus = h.toUpperCase();
+                            
+                            if (typeof v === 'number' && v > 1) {
+                                if (colMayus.includes('FECHA')) {
+                                    // Si es columna fecha, convertir a Fecha (sin hora)
+                                    const ep = new Date(1899, 11, 30);
+                                    v = new Date(ep.getTime() + Math.floor(v) * 86400000);
+                                } 
+                                else if (colMayus.includes('HORA')) {
+                                    // Si es columna hora, pero Excel le puso fecha+hora, extraemos solo la hora
+                                    const fraccionDia = v % 1;
+                                    const totalSegundos = Math.round(fraccionDia * 24 * 3600);
+                                    const hh = Math.floor(totalSegundos / 3600);
+                                    const mm = Math.floor((totalSegundos % 3600) / 60);
+                                    v = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+                                }
                             }
                             o[h] = v;
                         });
