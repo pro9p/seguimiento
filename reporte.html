@@ -4573,9 +4573,12 @@ function analizarPedidosEstancados() {
             
             // Si está por debajo del umbral en CUALQUIERA de las métricas, entra en alerta
             if (pctPedidos < umbral || pctSku < umbral || pctCant < umbral) {
+                                //  obtener el nombre real usando el ID
+                const nombreReal = obtenerNombreUsuario(u.id) !== u.id ? obtenerNombreUsuario(u.id) : (u.nombre || u.id || 'DESCONOCIDO');
+
                 bajos.push({
-                    nombre: u.nombre, 
-                    pedidos: u.pedidos, 
+                    nombre: nombreReal, 
+                    pedidos: u.pedidos,  
                     sku: u.sku, 
                     cantidad: u.cantidad,
                     leadTime: u.leadTime, 
