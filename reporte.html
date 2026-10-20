@@ -1127,7 +1127,7 @@
                 <button onclick="cerrarModalPendientesOrdenado()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1 rounded-lg text-xs font-semibold transition">Cerrar</button>
             </div>
         </div>
-        <div class="custom-scrollbar" id="contenedorTablaPendientes" style="height: 75vh; overflow-y: auto; position: relative;">
+        <div class="custom-scrollbar" id="contenedorTablaPendientes" style="height: 90vh; overflow-y: auto; position: relative;">
     <table class="modal-pendientes-table w-full text-left min-w-[1900px]">
                 <thead>
                     <tr>
@@ -1158,8 +1158,6 @@
                 <tbody id="tbody-pendientes-ordenado" class="divide-y divide-slate-100"></tbody>
             </table>
         </div>
-
-        <!-- PIE DEL MODAL -->
         <div class="bg-slate-50 border-t px-5 py-3 flex justify-between items-center text-xs text-slate-500 shrink-0">
             <span id="modalPendientesContador">0 registros encontrados</span>
             <div class="flex items-center gap-3">
@@ -4008,7 +4006,7 @@
                 const hE = x['HORA EMBALADO ALMACEN'] ? formatearHoraCortaDesdeString(x['HORA EMBALADO ALMACEN']) : '-';
                 let aT = '';
                 if (x.sinPreparar) { const h = Math.round(x.horasDesdeDigitacion); aT = h > 72 ? `🔴 ${h}h` : (h > 48 ? `🟡 ${h}h` : `${h}h`); }
-                else aT = '✓ Preparado';
+                else aT = '✓&nbsp;Preparado';
                 tr.innerHTML = `
                     <td class="text-center font-bold text-slate-400">${idx+1}</td>
                     <td>${x['ALMACEN ORIGEN']}</td>
