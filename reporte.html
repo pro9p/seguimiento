@@ -145,27 +145,25 @@
 .foto-mini { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 2px solid #e2e8f0; }
         
 /* CORRECCIÓN PARA EL SCROLL DE PENDIENTES */
-/* SCROLL DEFINITIVO PARA PENDIENTES */
+/* ARREGLO DEFINITIVO STICKY PARA PENDIENTES */
 #contenedorTablaPendientes {
-    height: 60vh !important;
-    max-height: 60vh !important;
-    overflow-y: auto !important;
+    /* Nos aseguramos de que el sticky funcione dentro del contenedor */
     position: relative;
 }
 
 #contenedorTablaPendientes table {
+    /* En Brave/Chrome esto es OBLIGATORIO para que funcione el sticky en tablas */
     border-collapse: separate !important;
     border-spacing: 0 !important;
 }
 
 #contenedorTablaPendientes thead th {
+    /* Pegamos la cabecera arriba y le damos fondo sólido */
     position: sticky !important;
     top: 0 !important;
-    z-index: 100 !important;
-    background-color: #f1f5f9 !important;
-    padding: 6px 8px !important; /* Esto reemplaza el p-4 que quitamos */
-    border-bottom: 2px solid #e2e8f0 !important;
-    box-shadow: 0 2px 2px -1px rgba(0,0,0,0.1) !important;
+    z-index: 20 !important;
+    background-color: #f1f5f9 !important; /* Color gris para tapar las filas */
+    box-shadow: 0 2px 0 0 #e2e8f0 !important; /* Línea divisoria inferior */
 }
     </style>
     
@@ -1105,7 +1103,7 @@
 
     <!-- MODAL PENDIENTES DE ORDENADO -->
     <div id="modalPendientesOrdenado" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-7xl rounded-2xl shadow-2xl border border-slate-200 overflow-visible flex flex-col max-h-[90vh]">
+        <div class="bg-white w-full max-w-7xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
             <div class="bg-gradient-to-r from-red-600 to-red-700 text-white px-6 py-4 flex items-center justify-between">
                 <div class="flex items-center gap-3"><span class="text-2xl">⏳</span><h3 class="text-lg font-bold">PENDIENTES DE ORDENADO</h3><span id="modalPendientesTotal" class="bg-white text-red-600 px-3 py-0.5 rounded-full text-sm font-black">0</span></div>
                 <div class="flex items-center gap-3">
@@ -1137,7 +1135,7 @@
                     <input type="text" id="inputBuscarPendientes" onkeyup="aplicarFiltrosPendientesDebounced()" placeholder="Buscar..." class="border rounded px-2 py-1 text-xs w-40">
                     <button onclick="cerrarModalPendientesOrdenado()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1 rounded-lg text-xs font-semibold transition">Cerrar</button>
                 </div>
-    <div class="flex-1 overflow-auto block custom-scrollbar" id="contenedorTablaPendientes" style="height: 60vh; max-height: 60vh;">
+    <div class="p-4 flex-1 min-h-0 overflow-auto custom-scrollbar" id="contenedorTablaPendientes">
     <table class="modal-pendientes-table w-full text-left min-w-[1900px]">
         <thead>
             <tr>
