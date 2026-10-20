@@ -145,11 +145,12 @@
 .foto-mini { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 2px solid #e2e8f0; }
         
 /* CORRECCIÓN PARA EL SCROLL DE PENDIENTES */
-/* FORZAR STICKY EN PENDIENTES */
+/* SCROLL DEFINITIVO PARA PENDIENTES */
 #contenedorTablaPendientes {
-    overflow: auto !important;
-    max-height: 60vh !important; /* Altura fija para forzar el scroll interno */
-    position: relative !important;
+    height: 60vh !important;
+    max-height: 60vh !important;
+    overflow-y: auto !important;
+    position: relative;
 }
 
 #contenedorTablaPendientes table {
@@ -157,18 +158,14 @@
     border-spacing: 0 !important;
 }
 
-#contenedorTablaPendientes thead {
+#contenedorTablaPendientes thead th {
     position: sticky !important;
     top: 0 !important;
-    z-index: 999 !important;
-}
-
-#contenedorTablaPendientes th {
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 1000 !important;
+    z-index: 100 !important;
     background-color: #f1f5f9 !important;
-    box-shadow: inset 0 -2px 0 #cbd5e1, 0 2px 4px rgba(0,0,0,0.1) !important; /* Sombra interna para que no se vea el fondo */
+    padding: 6px 8px !important; /* Esto reemplaza el p-4 que quitamos */
+    border-bottom: 2px solid #e2e8f0 !important;
+    box-shadow: 0 2px 2px -1px rgba(0,0,0,0.1) !important;
 }
     </style>
     
@@ -1140,7 +1137,7 @@
                     <input type="text" id="inputBuscarPendientes" onkeyup="aplicarFiltrosPendientesDebounced()" placeholder="Buscar..." class="border rounded px-2 py-1 text-xs w-40">
                     <button onclick="cerrarModalPendientesOrdenado()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1 rounded-lg text-xs font-semibold transition">Cerrar</button>
                 </div>
-    <div class="p-4 custom-scrollbar" id="contenedorTablaPendientes">
+    <div class="flex-1 overflow-auto block custom-scrollbar" id="contenedorTablaPendientes" style="height: 60vh; max-height: 60vh;">
     <table class="modal-pendientes-table w-full text-left min-w-[1900px]">
         <thead>
             <tr>
