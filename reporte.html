@@ -146,24 +146,17 @@
         
 /* CORRECCIÓN PARA EL SCROLL DE PENDIENTES */
 /* ARREGLO DEFINITIVO STICKY PARA PENDIENTES */
-#contenedorTablaPendientes {
-    /* Nos aseguramos de que el sticky funcione dentro del contenedor */
-    position: relative;
-}
-
 #contenedorTablaPendientes table {
-    /* En Brave/Chrome esto es OBLIGATORIO para que funcione el sticky en tablas */
     border-collapse: separate !important;
     border-spacing: 0 !important;
 }
 
 #contenedorTablaPendientes thead th {
-    /* Pegamos la cabecera arriba y le damos fondo sólido */
     position: sticky !important;
     top: 0 !important;
     z-index: 20 !important;
-    background-color: #f1f5f9 !important; /* Color gris para tapar las filas */
-    box-shadow: 0 2px 0 0 #e2e8f0 !important; /* Línea divisoria inferior */
+    background-color: #f1f5f9 !important;
+    box-shadow: 0 2px 0 0 #e2e8f0 !important;
 }
     </style>
     
@@ -1102,80 +1095,90 @@
     </div>
 
     <!-- MODAL PENDIENTES DE ORDENADO -->
-    <div id="modalPendientesOrdenado" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-7xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
-            <div class="bg-gradient-to-r from-red-600 to-red-700 text-white px-6 py-4 flex items-center justify-between">
-                <div class="flex items-center gap-3"><span class="text-2xl">⏳</span><h3 class="text-lg font-bold">PENDIENTES DE ORDENADO</h3><span id="modalPendientesTotal" class="bg-white text-red-600 px-3 py-0.5 rounded-full text-sm font-black">0</span></div>
-                <div class="flex items-center gap-3">
-                    <button onclick="exportarPendientesOrdenadoExcel()" class="bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5"><span>📄</span> Exportar Excel</button>
-                    <button onclick="cerrarModalPendientesOrdenado()" class="text-white/70 hover:text-white text-xl font-bold px-2 py-1 rounded-lg transition"><span>✕</span></button>
-                </div>
-            </div>
-            <div class="bg-slate-50 px-4 py-2 flex flex-wrap items-center justify-between gap-3 border-b">
-                <div class="flex items-center gap-4 text-xs font-semibold">
-                    <span class="text-slate-600">📋 Filtrar por situación:</span>
-                    <div class="filtro-checkbox-group" id="filtroSituacionContainer">
-                        <label><input type="checkbox" class="filtro-situacion" value="DIGITADO" checked onchange="aplicarFiltrosPendientes()"> DIGITADO</label>
-                        <label><input type="checkbox" class="filtro-situacion" value="IMPRESO" checked onchange="aplicarFiltrosPendientes()"> IMPRESO</label>
-                        <label><input type="checkbox" class="filtro-situacion" value="RECEPCIONADO" checked onchange="aplicarFiltrosPendientes()"> RECEPCIONADO</label>
-                        <label><input type="checkbox" class="filtro-situacion" value="PREPARADO" checked onchange="aplicarFiltrosPendientes()"> PREPARADO</label>
-                        <label><input type="checkbox" class="filtro-situacion" value="EMBALADO" checked onchange="aplicarFiltrosPendientes()"> EMBALADO</label>
-                        <span id="filtroBadge" class="badge-filtro-activo">5</span>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2 ml-4 border-l pl-4 border-slate-300">
-    <label class="text-slate-600">Zona:</label>
-    <select id="filtroZonaPendientes" onchange="aplicarFiltrosPendientes()" class="border rounded px-2 py-1 text-xs bg-white text-slate-700 font-semibold shadow-sm cursor-pointer hover:border-blue-400 transition">
-        <option value="TODOS"> Todas las zonas</option>
-        <option value="LOCAL">Local (TRUJILLO)</option>
-        <option value="PROVINCIA"> Provincia</option>
-    </select>
-</div>
-                <div class="flex items-center gap-2">
-                    <input type="text" id="inputBuscarPendientes" onkeyup="aplicarFiltrosPendientesDebounced()" placeholder="Buscar..." class="border rounded px-2 py-1 text-xs w-40">
-                    <button onclick="cerrarModalPendientesOrdenado()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1 rounded-lg text-xs font-semibold transition">Cerrar</button>
-                </div>
-    <div class="p-4 flex-1 min-h-0 overflow-auto custom-scrollbar" id="contenedorTablaPendientes">
-    <table class="modal-pendientes-table w-full text-left min-w-[1900px]">
-        <thead>
-            <tr>
-                <th class="bg-slate-100">N°</th>
-                <th class="bg-slate-100">ALMACEN</th>
-                <th class="bg-slate-100">Serie Guía</th>
-                <th class="bg-slate-100">N° Guía</th>
-                <th class="bg-slate-100">Serie Fact.</th>
-                <th class="bg-slate-100">N° Fact.</th>
-                <th class="bg-slate-100 col-cliente">Cliente</th>
-                <th class="bg-slate-100 col-provincia">Provincia</th>
-                <th class="bg-slate-100">Situación</th>
-                <th class="bg-slate-100">Fec. Digitación</th>
-                <th class="bg-slate-100">Hor. Digitación</th>
-                <th class="bg-slate-100">Fec. Impresión</th>
-                <th class="bg-slate-100">Hor. Impresión</th>
-                <th class="bg-slate-100">Fec. Recepción</th>
-                <th class="bg-slate-100">Hor. Recepción</th>
-                <th class="bg-slate-100">Fec. Preparado</th>
-                <th class="bg-slate-100">Hor. Preparado</th>
-                <th class="bg-slate-100">Usuario Preparado</th>
-                <th class="bg-slate-100">Fec. Embalado</th>
-                <th class="bg-slate-100">Hor. Embalado</th>
-                <th class="bg-slate-100">Usuario Embalado</th>
-                <th class="bg-slate-100">Antigüedad</th>
-            </tr>
-        </thead>
-        <tbody id="tbody-pendientes-ordenado" class="divide-y divide-slate-100"></tbody>
-    </table>
-</div>
-            <div class="bg-slate-50 border-t px-5 py-3 flex justify-between items-center text-xs text-slate-500">
-                <span id="modalPendientesContador">0 registros encontrados</span>
-                <div class="flex items-center gap-3">
-                    <span id="modalPendientesResumen" class="text-slate-600"></span>
-                    <span id="modalPendientesColores" class="text-slate-600 text-[10px]"></span>
-                    <button onclick="cerrarModalPendientesOrdenado()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-1.5 rounded-lg font-semibold transition">Cerrar</button>
-                </div>
+<div id="modalPendientesOrdenado" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-7xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+        
+        <!-- CABECERA -->
+        <div class="bg-gradient-to-r from-red-600 to-red-700 text-white px-6 py-4 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-3"><span class="text-2xl">⏳</span><h3 class="text-lg font-bold">PENDIENTES DE ORDENADO</h3><span id="modalPendientesTotal" class="bg-white text-red-600 px-3 py-0.5 rounded-full text-sm font-black">0</span></div>
+            <div class="flex items-center gap-3">
+                <button onclick="exportarPendientesOrdenadoExcel()" class="bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5"><span>📄</span> Exportar Excel</button>
+                <button onclick="cerrarModalPendientesOrdenado()" class="text-white/70 hover:text-white text-xl font-bold px-2 py-1 rounded-lg transition"><span>✕</span></button>
             </div>
         </div>
+
+        <!-- FILTROS -->
+        <div class="bg-slate-50 px-4 py-2 flex flex-wrap items-center justify-between gap-3 border-b shrink-0">
+            <div class="flex items-center gap-4 text-xs font-semibold">
+                <span class="text-slate-600">📋 Filtrar por situación:</span>
+                <div class="filtro-checkbox-group" id="filtroSituacionContainer">
+                    <label><input type="checkbox" class="filtro-situacion" value="DIGITADO" checked onchange="aplicarFiltrosPendientes()"> DIGITADO</label>
+                    <label><input type="checkbox" class="filtro-situacion" value="IMPRESO" checked onchange="aplicarFiltrosPendientes()"> IMPRESO</label>
+                    <label><input type="checkbox" class="filtro-situacion" value="RECEPCIONADO" checked onchange="aplicarFiltrosPendientes()"> RECEPCIONADO</label>
+                    <label><input type="checkbox" class="filtro-situacion" value="PREPARADO" checked onchange="aplicarFiltrosPendientes()"> PREPARADO</label>
+                    <label><input type="checkbox" class="filtro-situacion" value="EMBALADO" checked onchange="aplicarFiltrosPendientes()"> EMBALADO</label>
+                    <span id="filtroBadge" class="badge-filtro-activo">5</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 ml-4 border-l pl-4 border-slate-300">
+                <label class="text-slate-600">Zona:</label>
+                <select id="filtroZonaPendientes" onchange="aplicarFiltrosPendientes()" class="border rounded px-2 py-1 text-xs bg-white text-slate-700 font-semibold shadow-sm cursor-pointer hover:border-blue-400 transition">
+                    <option value="TODOS"> Todas las zonas</option>
+                    <option value="LOCAL">Local (TRUJILLO)</option>
+                    <option value="PROVINCIA"> Provincia</option>
+                </select>
+            </div>
+            <div class="flex items-center gap-2">
+                <input type="text" id="inputBuscarPendientes" onkeyup="aplicarFiltrosPendientesDebounced()" placeholder="Buscar..." class="border rounded px-2 py-1 text-xs w-40">
+                <button onclick="cerrarModalPendientesOrdenado()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1 rounded-lg text-xs font-semibold transition">Cerrar</button>
+            </div>
+        </div>
+
+        <!-- CONTENEDOR DE LA TABLA (flex-1 y min-h-0 son CLAVE aquí) -->
+        <div class="p-4 flex-1 min-h-0 overflow-auto custom-scrollbar" id="contenedorTablaPendientes">
+            <table class="modal-pendientes-table w-full text-left min-w-[1900px]">
+                <thead>
+                    <tr>
+                        <th class="bg-slate-100">N°</th>
+                        <th class="bg-slate-100">ALMACEN</th>
+                        <th class="bg-slate-100">Serie Guía</th>
+                        <th class="bg-slate-100">N° Guía</th>
+                        <th class="bg-slate-100">Serie Fact.</th>
+                        <th class="bg-slate-100">N° Fact.</th>
+                        <th class="bg-slate-100 col-cliente">Cliente</th>
+                        <th class="bg-slate-100 col-provincia">Provincia</th>
+                        <th class="bg-slate-100">Situación</th>
+                        <th class="bg-slate-100">Fec. Digitación</th>
+                        <th class="bg-slate-100">Hor. Digitación</th>
+                        <th class="bg-slate-100">Fec. Impresión</th>
+                        <th class="bg-slate-100">Hor. Impresión</th>
+                        <th class="bg-slate-100">Fec. Recepción</th>
+                        <th class="bg-slate-100">Hor. Recepción</th>
+                        <th class="bg-slate-100">Fec. Preparado</th>
+                        <th class="bg-slate-100">Hor. Preparado</th>
+                        <th class="bg-slate-100">Usuario Preparado</th>
+                        <th class="bg-slate-100">Fec. Embalado</th>
+                        <th class="bg-slate-100">Hor. Embalado</th>
+                        <th class="bg-slate-100">Usuario Embalado</th>
+                        <th class="bg-slate-100">Antigüedad</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-pendientes-ordenado" class="divide-y divide-slate-100"></tbody>
+            </table>
+        </div>
+
+        <!-- PIE DEL MODAL -->
+        <div class="bg-slate-50 border-t px-5 py-3 flex justify-between items-center text-xs text-slate-500 shrink-0">
+            <span id="modalPendientesContador">0 registros encontrados</span>
+            <div class="flex items-center gap-3">
+                <span id="modalPendientesResumen" class="text-slate-600"></span>
+                <span id="modalPendientesColores" class="text-slate-600 text-[10px]"></span>
+                <button onclick="cerrarModalPendientesOrdenado()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-1.5 rounded-lg font-semibold transition">Cerrar</button>
+            </div>
+        </div>
+        
     </div>
+</div>
 
     <!-- MODAL FOTO -->
     <div id="modalFoto" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
