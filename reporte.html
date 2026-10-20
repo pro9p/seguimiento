@@ -1932,7 +1932,7 @@
                             let nR = obtenerNombreUsuario(uP);
                             if (!pickM[uP]) pickM[uP] = { id: uP, nombre: nR, pedidos: 0, sku: 0, cantidad: 0, sumLeadTime: 0, countLeadTime: 0 };
                             pickM[uP].pedidos++; pickM[uP].sku += skV; pickM[uP].cantidad += cV;
-                            if (dm >= 1 && dm <= 20160) { pickM[uP].sumLeadTime += dm; pickM[uP].countLeadTime++; }
+                            if (dm >= 1 && dm <= 720) { pickM[uP].sumLeadTime += dm; pickM[uP].countLeadTime++; }
                             const kD = obtenerFechaLocal(dP);
                             if (kD) {
                                 if (!dailyPickingUsersMap[kD]) dailyPickingUsersMap[kD] = {};
