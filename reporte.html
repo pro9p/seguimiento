@@ -143,26 +143,19 @@
 .tabla-alerta-personal tr:hover { background: #fef3c7; }
 .nombre-colab { font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 6px; }
 .foto-mini { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 2px solid #e2e8f0; }
-        /* Forzar el sticky en la tabla de pendientes */
-#modalPendientesOrdenado .p-4.overflow-auto {
+        
+/* CORRECCIÓN PARA EL SCROLL DE PENDIENTES */
+#contenedorTablaPendientes {
     overflow: auto;
-    max-height: calc(90vh - 150px); /* Ajusta según el espacio del modal */
-    position: relative;
-}
-
-.modal-pendientes-table thead {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background-color: #f1f5f9; /* Color sólido para que no se transparente */
+    max-height: calc(90vh - 150px);
 }
 
 .modal-pendientes-table th {
-    position: sticky;
-    top: 0;
-    background-color: #f1f5f9;
-    box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.1); /* Sombra para separar del contenido */
-    z-index: 101;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 100 !important;
+    background-color: #f1f5f9 !important; /* Fondo sólido para tapar las filas */
+    border-bottom: 2px solid #e2e8f0 !important;
 }
     </style>
     
@@ -1135,32 +1128,32 @@
                     <button onclick="cerrarModalPendientesOrdenado()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1 rounded-lg text-xs font-semibold transition">Cerrar</button>
                 </div>
             </div>
-            <div class="p-4 overflow-auto flex-1 custom-scrollbar">
+            <div class="p-4 overflow-auto flex-1 custom-scrollbar" id="contenedorTablaPendientes">
     <table class="modal-pendientes-table w-full text-left border-separate border-spacing-0 min-w-[1900px]">
-        <thead>
+        <thead class="sticky top-0 z-50 bg-slate-100 shadow-sm">
             <tr>
-                <th>N°</th>
-                <th>ALMACEN</th>
-                <th>Serie Guía</th>
-                <th>N° Guía</th>
-                <th>Serie Fact.</th>
-                <th>N° Fact.</th>
-                <th class="col-cliente">Cliente</th>
-                <th class="col-provincia">Provincia</th>
-                <th>Situación</th>
-                <th>Fec. Digitación</th>
-                <th>Hor. Digitación</th>
-                <th>Fec. Impresión</th>
-                <th>Hor. Impresión</th>
-                <th>Fec. Recepción</th>
-                <th>Hor. Recepción</th>
-                <th>Fec. Preparado</th>
-                <th>Hor. Preparado</th>
-                <th>Usuario Preparado</th>
-                <th>Fec. Embalado</th>
-                <th>Hor. Embalado</th>
-                <th>Usuario Embalado</th>
-                <th>Antigüedad</th>
+                <th class="bg-slate-100">N°</th>
+                <th class="bg-slate-100">ALMACEN</th>
+                <th class="bg-slate-100">Serie Guía</th>
+                <th class="bg-slate-100">N° Guía</th>
+                <th class="bg-slate-100">Serie Fact.</th>
+                <th class="bg-slate-100">N° Fact.</th>
+                <th class="bg-slate-100 col-cliente">Cliente</th>
+                <th class="bg-slate-100 col-provincia">Provincia</th>
+                <th class="bg-slate-100">Situación</th>
+                <th class="bg-slate-100">Fec. Digitación</th>
+                <th class="bg-slate-100">Hor. Digitación</th>
+                <th class="bg-slate-100">Fec. Impresión</th>
+                <th class="bg-slate-100">Hor. Impresión</th>
+                <th class="bg-slate-100">Fec. Recepción</th>
+                <th class="bg-slate-100">Hor. Recepción</th>
+                <th class="bg-slate-100">Fec. Preparado</th>
+                <th class="bg-slate-100">Hor. Preparado</th>
+                <th class="bg-slate-100">Usuario Preparado</th>
+                <th class="bg-slate-100">Fec. Embalado</th>
+                <th class="bg-slate-100">Hor. Embalado</th>
+                <th class="bg-slate-100">Usuario Embalado</th>
+                <th class="bg-slate-100">Antigüedad</th>
             </tr>
         </thead>
         <tbody id="tbody-pendientes-ordenado" class="divide-y divide-slate-100"></tbody>
