@@ -118,9 +118,9 @@
 .panel-body { flex: 1; overflow-y: auto; padding: 8px; background: #f8fafc; }
 .alert-item { background: white; border-radius: 8px; padding: 10px; margin-bottom: 6px; border-left: 3px solid; cursor: pointer; transition: all 0.15s; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
 .alert-item:hover { transform: translateX(2px); box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
-.alert-item.nivel-alto { border-color: #dc2626; background: #fef2f2; }
-.alert-item.nivel-medio { border-color: #f59e0b; background: #fffbeb; }
-.alert-item.nivel-bajo { border-color: #3b82f6; background: #eff6ff; }
+.alert-item.nivel-alto { border-color: #dc2626 !important; background: #fef2f2 !important; }
+.alert-item.nivel-medio { border-color: #f59e0b !important; background: #fffbeb !important; }
+.alert-item.nivel-bajo { border-color: #3b82f6 !important; background: #eff6ff !important; }
 .alert-item.nivel-alto { border-color: #dc2626 !important; background: #fef2f2 !important; }
 .alert-item.nivel-medio { border-color: #f59e0b !important; background: #fffbeb !important; }
 
@@ -4581,7 +4581,7 @@ function analizarPedidosEstancados() {
         const cfg = etapas[etapa];
         if (cfg.pedidos.length === 0) return;
         const criticos = cfg.pedidos.filter(p => p.horas >= cfg.umbral * 2).length;
-        const nivel = criticos > 0 ? 'alto' : 'medio';
+        const nivel = criticos > 0 ? 'ALTO' : 'MEDIO';
 
         alertas.push({
             id: `estancado-${etapa}`, categoria: 'pedidos', nivel, titulo: cfg.titulo,
@@ -4658,7 +4658,7 @@ function analizarPedidosEstancados() {
             alertas.push({
                 id: `baja-prod-${tipo}`, 
                 categoria: 'personal', 
-                nivel: 'medio',
+                nivel: 'MEDIO',
                 titulo: `👥 Baja productividad en ${tipo === 'picking' ? 'Picking' : 'Packing'}`,
                 mensaje: `${bajos.length} colaborador(es) por debajo del ${CONFIG_ALERTAS.umbralProductividad}% del promedio`,
                 detalle: `Ventana: ${fIni} → ${fFin}`,
