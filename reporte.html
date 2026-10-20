@@ -145,18 +145,12 @@
 .foto-mini { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 2px solid #e2e8f0; }
         
 /* CORRECCIÓN PARA EL SCROLL DE PENDIENTES */
-/* ARREGLO DEFINITIVO STICKY PARA PENDIENTES */
-#contenedorTablaPendientes table {
-    border-collapse: separate !important;
-    border-spacing: 0 !important;
-}
-
 #contenedorTablaPendientes thead th {
     position: sticky !important;
     top: 0 !important;
-    z-index: 20 !important;
+    z-index: 9999 !important;
     background-color: #f1f5f9 !important;
-    box-shadow: 0 2px 0 0 #e2e8f0 !important;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1) !important;
 }
     </style>
     
@@ -1135,8 +1129,8 @@
         </div>
 
         <!-- CONTENEDOR DE LA TABLA (flex-1 y min-h-0 son CLAVE aquí) -->
-        <div class="p-4 flex-1 min-h-0 overflow-auto custom-scrollbar" id="contenedorTablaPendientes">
-            <table class="modal-pendientes-table w-full text-left min-w-[1900px]">
+        <div class="custom-scrollbar" id="contenedorTablaPendientes" style="height: 50vh; overflow-y: auto; position: relative;">
+    <table class="modal-pendientes-table w-full text-left min-w-[1900px]">
                 <thead>
                     <tr>
                         <th class="bg-slate-100">N°</th>
