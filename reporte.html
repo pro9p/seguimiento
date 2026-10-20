@@ -4683,8 +4683,8 @@ function ejecutarAnalisisAlertas(silencioso = false) {
 
     if (!silencioso && CONFIG_ALERTAS.mostrarToast) {
         const recien = nuevas.filter(a => !antesIds.has(a.id));
-        recien.slice(0, 3).forEach(a => toast(a.mensaje, a.nivel === 'critico' ? 'critical' : 'warning', 6000, a.titulo));
-        if (recien.some(a => a.nivel === 'critico')) reproducirBeep();
+       recien.slice(0, 3).forEach(a => toast(a.mensaje, a.nivel === 'ALTO' ? 'critical' : 'warning', 6000, a.titulo));
+if (recien.some(a => a.nivel === 'ALTO')) reproducirBeep();
     }
     actualizarUIAlertas();
 }
@@ -4724,7 +4724,7 @@ function renderPanelAlertas() {
     let lista = alertasActivas;
     if (tabAlertasActual === 'pedidos') lista = lista.filter(a => a.categoria === 'pedidos');
     else if (tabAlertasActual === 'personal') lista = lista.filter(a => a.categoria === 'personal');
-    lista = [...lista].sort((a,b) => (a.nivel === 'critico' ? 0 : 1) - (b.nivel === 'critico' ? 0 : 1));
+    lista = [...lista].sort((a,b) => (a.nivel === 'ALTO' ? 0 : (a.nivel === 'MEDIO' ? 1 : 2)) - (b.nivel === 'ALTO' ? 0 : (b.nivel === 'MEDIO' ? 1 : 2)));
 
     if (lista.length === 0) {
         body.innerHTML = `<div class="panel-empty"><div class="panel-empty-icon">✅</div><div class="panel-empty-text">Todo en orden</div></div>`;
