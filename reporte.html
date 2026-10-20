@@ -4581,7 +4581,7 @@ function analizarPedidosEstancados() {
         const cfg = etapas[etapa];
         if (cfg.pedidos.length === 0) return;
         const criticos = cfg.pedidos.filter(p => p.horas >= cfg.umbral * 2).length;
-        const nivel = criticos > 0 ? 'ALTO' : 'MEDIO';
+       const nivel = criticos > 0 ? 'alto' : 'medio';
 
         alertas.push({
             id: `estancado-${etapa}`, categoria: 'pedidos', nivel, titulo: cfg.titulo,
@@ -4658,7 +4658,7 @@ function analizarPedidosEstancados() {
             alertas.push({
                 id: `baja-prod-${tipo}`, 
                 categoria: 'personal', 
-                nivel: 'MEDIO',
+                nivel: 'medio',
                 titulo: `👥 Baja productividad en ${tipo === 'picking' ? 'Picking' : 'Packing'}`,
                 mensaje: `${bajos.length} colaborador(es) por debajo del ${CONFIG_ALERTAS.umbralProductividad}% del promedio`,
                 detalle: `Ventana: ${fIni} → ${fFin}`,
@@ -4726,7 +4726,12 @@ function renderPanelAlertas() {
     let lista = alertasActivas;
     if (tabAlertasActual === 'pedidos') lista = lista.filter(a => a.categoria === 'pedidos');
     else if (tabAlertasActual === 'personal') lista = lista.filter(a => a.categoria === 'personal');
-    lista = [...lista].sort((a,b) => (a.nivel === 'ALTO' ? 0 : (a.nivel === 'MEDIO' ? 1 : 2)) - (b.nivel === 'ALTO' ? 0 : (b.nivel === 'MEDIO' ? 1 : 2)));
+    const ordenNivel = { alto: 0, critico: 0, medio: 1, bajo: 2 };
+lista = [...lista].sort((a, b) => {
+    const na = ordenNivel[String(a.nivel).toLowerCase()] ?? 2;
+    const nb = ordenNivel[String(b.nivel).toLowerCase()] ?? 2;
+    return na - nb;
+});
 
     if (lista.length === 0) {
         body.innerHTML = `<div class="panel-empty"><div class="panel-empty-icon">✅</div><div class="panel-empty-text">Todo en orden</div></div>`;
@@ -4734,12 +4739,12 @@ function renderPanelAlertas() {
     }
 
     body.innerHTML = lista.map((a) => `
-        <div class="alert-item nivel-${a.nivel}" onclick="abrirDetalleAlerta('${a.id}')">
+    <div class="alert-item nivel-${String(a.nivel).toLowerCase()}" onclick="abrirDetalleAlerta('${a.id}')">
             <div class="alert-item-header">
                 <div class="alert-item-title">${a.icono} ${a.titulo}</div>
             </div>
             <div class="alert-item-msg">${a.mensaje}<br><small style="color:#94a3b8">${a.detalle}</small></div>
-            <span class="alert-item-badge badge-${a.nivel}">${a.nivel === 'critico' ? 'ALTO' : a.nivel.toUpperCase()}</span>
+            <span class="alert-item-badge badge-${String(a.nivel).toLowerCase()}">${String(a.nivel).toUpperCase() === 'CRITICO' ? 'ALTO' : String(a.nivel).toUpperCase()}</span>
         </div>
     `).join('');
 }
