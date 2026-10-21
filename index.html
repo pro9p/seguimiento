@@ -165,35 +165,58 @@
 <script>
     /<script>
     (function() {
-        // CANDADO DE SEGURIDAD DIMEXA
+        // CANDADO DE SEGURIDAD PROPIETARIO
         <script>
     (function() {
         const dominiosPermitidos = ['seguimiento-blush.vercel.app', 'localhost', '127.0.0.1'];
         
-        // Si el dominio actual NO está en la lista, lanzamos el bloqueo
         if (!dominiosPermitidos.includes(window.location.hostname)) {
             
-            // Escribimos la pantalla de bloqueo INMEDIATAMENTE
-            document.write(`
-                <style>
-                    /* Ocultamos todo el HTML original */
-                    html, body { display: none !important; }
-                    /* Mostramos solo nuestro bloqueo */
-                    #pantalla-bloqueo { display: flex !important; }
-                </style>
-                <div id="pantalla-bloqueo" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:#0f172a; color:white; font-family:sans-serif; z-index:9999999; justify-content:center; align-items:center; text-align:center; padding:20px; margin:0;">
-                    <div>
-                        <h1 style="font-size: 28px; font-weight: bold; margin-bottom: 15px;">⛔ Acceso Denegado</h1>
-                        <p style="font-size: 18px;">Este sistema es propiedad exclusiva de DIMEXA.</p>
-                        <p style="font-size: 14px; color: #94a3b8; margin-top: 10px;">La copia o clonación de este código está estrictamente prohibida.</p>
-                    </div>
+            // Creamos el contenedor que cubrirá TODA la pantalla
+            const overlay = document.createElement('div');
+            overlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100vw;
+                height: 100vh;
+                background-color: #0f172a;
+                color: white;
+                font-family: sans-serif;
+                z-index: 2147483647; /* El número más alto posible para que nada lo tape */
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                text-align: center;
+                padding: 20px;
+                margin: 0;
+                box-sizing: border-box;
+            `;
+
+            // El contenido del mensaje
+            overlay.innerHTML = `
+                <div>
+                    <h1 style="font-size: 32px; font-weight: bold; margin-bottom: 15px; margin-top: 0;">⛔ Acceso Denegado</h1>
+                    <p style="font-size: 18px; margin: 0;">Este sistema es propiedad exclusiva.</p>
+                    <p style="font-size: 14px; color: #94a3b8; margin-top: 15px;">La copia o clonación de este código está estrictamente prohibida.</p>
                 </div>
-            `);
-            
+            `;
+
+        
+            if (document.body) {
+                document.body.appendChild(overlay);
+            } else {
+                document.addEventListener('DOMContentLoaded', function() {
+                    document.body.appendChild(overlay);
+                });
+            }
+
+            // Detenemos el resto de la ejecución de tu app (así nadie puede usar los botones)
             window.stop();
         }
     })();
 </script>
+        
     <!-- HEADER -->
     <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
