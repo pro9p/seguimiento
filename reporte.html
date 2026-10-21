@@ -4786,16 +4786,20 @@ function abrirDetalleAlerta(id) {
             <th class="p-2 border-r text-right">Lead Time</th>
         </tr>`;
         
-        let fh = bajos.map(u => `
+                let fh = bajos.map(u => `
             <tr class="border-b hover:bg-slate-50">
-                <td class="p-2 border-r nombre-colab"><img src="${u.foto}" class="foto-mini"> ${u.nombre}</td>
+                <td class="p-2 border-r">
+                    <div class="flex items-center gap-2">
+                        <img src="${u.foto}" class="w-6 h-6 rounded-full object-cover border border-slate-200 flex-shrink-0"> 
+                        <span class="font-bold text-slate-800">${u.nombre}</span>
+                    </div>
+                </td>
                 <td class="p-2 border-r text-center font-bold text-red-600">${fmtNum(u.pedidos)}</td>
                 <td class="p-2 border-r text-center">${fmtNum(u.sku)}</td>
                 <td class="p-2 border-r text-center">${fmtNum(u.cantidad)}</td>
                 <td class="p-2 border-r text-right font-semibold text-indigo-600">${formatearHorasMinutos(u.leadTime)}</td>
             </tr>
         `).join('');
-
         if (alerta.data.promedios) {
             const p = alerta.data.promedios;
             fh += `
