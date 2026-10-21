@@ -166,24 +166,29 @@
     /<script>
     (function() {
         // CANDADO DE SEGURIDAD DIMEXA
+        <script>
+    (function() {
         const dominiosPermitidos = ['seguimiento-blush.vercel.app', 'localhost', '127.0.0.1'];
+        
+        // Si el dominio actual NO está en la lista, lanzamos el bloqueo
         if (!dominiosPermitidos.includes(window.location.hostname)) {
             
-            // 1. Ocultamos todo el body inmediatamente
-            document.documentElement.style.display = 'none';
-
-            // 2. Esperamos a que la página cargue un milisegundo para taparla
-            document.addEventListener('DOMContentLoaded', function() {
-                document.documentElement.style.display = 'block';
-                document.documentElement.innerHTML = `
-                    <div style="display:flex; justify-content:center; align-items:center; height:100vh; background:#0f172a; color:white; font-family:sans-serif; text-align:center; padding:20px; margin:0; width:100vw;">
-                        <div>
-                            <h1 style="font-size: 24px; font-weight: bold; margin-bottom: 10px;">⛔ Acceso Denegado</h1>
-                            <p style="font-size: 16px;">Este sistema es propiedad exclusiva de DIMEXA.</p>
-                            <p style="font-size: 14px; color: #94a3b8; margin-top: 10px;">La copia o clonación de este código está estrictamente prohibida.</p>
-                        </div>
-                    </div>`;
-            });
+            // Escribimos la pantalla de bloqueo INMEDIATAMENTE
+            document.write(`
+                <style>
+                    /* Ocultamos todo el HTML original */
+                    html, body { display: none !important; }
+                    /* Mostramos solo nuestro bloqueo */
+                    #pantalla-bloqueo { display: flex !important; }
+                </style>
+                <div id="pantalla-bloqueo" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:#0f172a; color:white; font-family:sans-serif; z-index:9999999; justify-content:center; align-items:center; text-align:center; padding:20px; margin:0;">
+                    <div>
+                        <h1 style="font-size: 28px; font-weight: bold; margin-bottom: 15px;">⛔ Acceso Denegado</h1>
+                        <p style="font-size: 18px;">Este sistema es propiedad exclusiva de DIMEXA.</p>
+                        <p style="font-size: 14px; color: #94a3b8; margin-top: 10px;">La copia o clonación de este código está estrictamente prohibida.</p>
+                    </div>
+                </div>
+            `);
             
             window.stop();
         }
