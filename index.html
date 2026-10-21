@@ -162,7 +162,14 @@
     
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-10">
-
+<script>
+    // CANDADO DE SEGURIDAD DIMEXA
+    const dominiosPermitidos = ['seguimiento-blush.vercel.app', 'localhost', '127.0.0.1'];
+    if (!dominiosPermitidos.includes(window.location.hostname)) {
+        document.body.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; height:100vh; background:#0f172a; color:white; font-family:sans-serif; text-align:center; padding:20px;"><div><h1 style="font-size: 24px; font-weight: bold; margin-bottom: 10px;">⛔ Acceso Denegado</h1><p style="font-size: 16px;">Este sistema es propiedad exclusiva de DIMEXA.</p><p style="font-size: 14px; color: #94a3b8; margin-top: 10px;">La copia o clonación de este código está estrictamente prohibida.</p></div></div>';
+        throw new Error("Acceso no autorizado");
+    }
+</script>
     <!-- HEADER -->
     <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
