@@ -106,7 +106,7 @@
 #btnCampanaAlertas.has-alerts { background: #dc2626; border-color: #ef4444; animation: pulseIcon 1.5s infinite; }
 #badgeCampana { position: absolute; top: -6px; right: -6px; background: #fbbf24; color: #78350f; font-size: 9px; font-weight: 900; min-width: 18px; height: 18px; border-radius: 9px; display: none; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid #0f172a; }
 
-/* ============ PANEL DE ALERTAS ============ */
+/* PANEL DE ALERTAS  */
 #panelAlertas { position: fixed; top: 60px; right: 20px; width: 420px; max-height: 80vh; background: white; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); z-index: 9998; display: none; flex-direction: column; overflow: hidden; border: 1px solid #e2e8f0; }
 #panelAlertas.visible { display: flex; }
 .panel-header { background: linear-gradient(135deg, #1e293b, #334155); color: white; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
@@ -142,7 +142,7 @@
 .panel-empty-icon { font-size: 40px; margin-bottom: 8px; opacity: 0.5; }
 .panel-empty-text { font-size: 12px; font-weight: 600; }
 
-/* ============ TABLA DE ALERTA PERSONAL ============ */
+/*  TABLA DE ALERTA PERSONAL /
 .tabla-alerta-personal { width: 100%; font-size: 11px; border-collapse: collapse; }
 .tabla-alerta-personal th { background: #f1f5f9; padding: 6px 8px; text-align: left; font-weight: 800; font-size: 9px; text-transform: uppercase; color: #475569; border-bottom: 2px solid #e2e8f0; }
 .tabla-alerta-personal td { padding: 6px 8px; border-bottom: 1px solid #f1f5f9; color: #334155; }
@@ -167,10 +167,10 @@
     <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-4">
-                <div class="flex items-center gap-2">
-                    <span class="text-amber-400 text-xl">📦</span>
-                    <h1 class="text-base font-bold tracking-wide">DIMEXA - Reportes y Seguimiento</h1>
-                </div>
+                <div class="flex items-center gap-3">
+    <img src="logo.png" alt="DIMEXA" class="w-8 h-8 object-contain">
+    <h1 class="text-base font-bold tracking-wide">DIMEXA - Reportes y Seguimiento</h1>
+</div>
                 <nav class="flex bg-slate-800 p-1 rounded-lg text-xs font-semibold">
                     <button id="btn-tab-dash" onclick="cambiarPestana('dashboard')" class="tab-btn active px-3 py-1.5 rounded-md bg-blue-600 text-white flex items-center gap-1.5">
                         <span>📊</span> Dashboard
