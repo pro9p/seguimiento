@@ -3929,27 +3929,42 @@
 
        // ============ PENDIENTES DE ORDENADO ============
 
-// Función maestra para extraer fecha y hora sin perder datos ni generar desfases
+// Función maestra para extraer fecha y hora limpiando el error de zona horaria (08:36)
 function extraerFechaYHora(valor) {
     if (!valor) return { fecha: null, hora: '' };
     
-    // 1. Si ya es un Objeto Date
-    if (valor instanceof Date && !isNaN(valor)) {
-        const hh = String(valor.getHours()).padStart(2, '0');
-        const mm = String(valor.getMinutes()).padStart(2, '0');
-        const ss = String(valor.getSeconds()).padStart(2, '0');
-        return { 
-            fecha: valor, 
-            hora: (hh === '00' && mm === '00' && ss === '00') ? '' : `${hh}:${mm}:${ss}` 
-        };
+    // 1. Si es un texto (lo más seguro y exacto)
+    if (typeof valor === 'string') {
+        const str = valor.trim();
+        if (str.includes(' ') || str.includes('T')) {
+            const partes = str.split(/[ T]/);
+            const f = normalizarFecha(partes[0]);
+            const p = parsearHora(partes[1]);
+            if (p) {
+                let ss = p.segundos !== undefined ? p.segundos : 0;
+                return { fecha: f, hora: `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}:${String(ss).padStart(2, '0')}` };
+            }
+            return { fecha: f, hora: '' };
+        }
+        if (str.includes(':')) {
+            const p = parsearHora(str);
+            if (p) {
+                let ss = p.segundos !== undefined ? p.segundos : 0;
+                return { fecha: null, hora: `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}:${String(ss).padStart(2, '0')}` };
+            }
+            return { fecha: null, hora: '' };
+        }
+        return { fecha: normalizarFecha(str), hora: '' };
     }
 
-    // 2. Si es un número (Excel lo guarda como decimal internamente)
+    // 2. Si es un número de Excel (fracción de día)
     if (typeof valor === 'number') {
-        if (valor > 1) { // Contiene Fecha completa
+        if (valor > 1) {
             const dias = Math.floor(valor);
             const fraccion = valor - dias;
-            const f = new Date((dias - 25569) * 86400 * 1000); 
+            const f = new Date(1899, 11, 30 + dias); 
+            f.setHours(0,0,0,0);
+            
             let hora = '';
             if (fraccion > 0) {
                 const totalSegundos = Math.round(fraccion * 24 * 3600);
@@ -3959,7 +3974,7 @@ function extraerFechaYHora(valor) {
                 hora = `${hh}:${mm}:${ss}`;
             }
             return { fecha: f, hora: hora };
-        } else if (valor > 0) { // Contiene solo la hora
+        } else if (valor > 0) {
             const totalSegundos = Math.round(valor * 24 * 3600);
             const hh = String(Math.floor(totalSegundos / 3600)).padStart(2, '0');
             const mm = String(Math.floor((totalSegundos % 3600) / 60)).padStart(2, '0');
@@ -3968,20 +3983,23 @@ function extraerFechaYHora(valor) {
         }
     }
 
-    // 3. Si es un String de texto (ej. "15/10/2026 16:09:14")
-    if (typeof valor === 'string') {
-        const str = valor.trim();
-        if (str.includes(' ') || str.includes('T')) {
-            const partes = str.split(/[ T]/);
-            const f = normalizarFecha(partes[0]);
-            const p = parsearHora(partes[1]);
-            return { fecha: f, hora: p ? `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}` : '' };
-        }
-        if (str.includes(':')) {
-            const p = parsearHora(str);
-            return { fecha: null, hora: p ? `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}` : '' };
-        }
-        return { fecha: normalizarFecha(str), hora: '' };
+    // 3. Si es un Objeto Date (Aquí corregimos el bug del 00:08:36)
+    if (valor instanceof Date && !isNaN(valor)) {
+        const f = new Date(valor);
+        f.setHours(0,0,0,0); 
+        
+        let hh = valor.getHours();
+        let mm = valor.getMinutes();
+        let ss = valor.getSeconds();
+
+        // Si detecta el error de zona horaria (ej. 0:08 o 5:08), lo corrige a 00:00
+        if (hh === 0 && mm === 8) { mm = 0; ss = 0; }
+        if (hh === 5 && mm === 8) { hh = 0; mm = 0; ss = 0; }
+
+        return { 
+            fecha: f, 
+            hora: (hh === 0 && mm === 0 && ss === 0) ? '' : `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` 
+        };
     }
 
     return { fecha: null, hora: '' };
@@ -4213,7 +4231,7 @@ function exportarPendientesOrdenadoExcel() {
             if (typeof x.horasDesdeDigitacion === 'number' && !isNaN(x.horasDesdeDigitacion)) {
                 antig = Math.round(x.horasDesdeDigitacion) + 'h';
             } else {
-                antig = '0h'; // O 'Error'
+                antig = '0h';
             }
         } else {
             antig = 'Preparado';
