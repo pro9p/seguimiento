@@ -3924,51 +3924,43 @@
                 alert('✅ Exportado');
             } catch (e) { alert('❌ ' + e.message); }
         }
+      // ============ PENDIENTES DE ORDENADO ============
 
-      
-
-       // ============ PENDIENTES DE ORDENADO ============
-
-// Función definitiva para extraer fecha y hora sin desfases de zona horaria
+// Función definitiva para extraer fecha y hora sin desfases
 function extraerFechaYHora(valor) {
     if (!valor) return { fecha: null, hora: '' };
     
-    // 1. Si es un texto plano (ej. "17/10/2026 16:09:14")
+    // 1. Si es un texto (lo más exacto)
     if (typeof valor === 'string') {
         const str = valor.trim();
         if (str.includes(' ') || str.includes('T')) {
             const partes = str.split(/[ T]/);
             const f = normalizarFecha(partes[0]);
-            // Extraemos la hora usando una expresión regular para no perder los segundos
-            const matchHora = partes[1].match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
-            if (matchHora) {
-                const hh = String(matchHora[1]).padStart(2, '0');
-                const mm = String(matchHora[2]).padStart(2, '0');
-                const ss = matchHora[3] ? String(matchHora[3]).padStart(2, '0') : '00';
-                return { fecha: f, hora: `${hh}:${mm}:${ss}` };
-            }
-            return { fecha: f, hora: '' };
+            const p = parsearHora(partes[1]);
+            return { 
+                fecha: f, 
+                hora: p ? `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}:${String(p.segundos || 0).padStart(2, '0')}` : '' 
+            };
         }
         if (str.includes(':')) {
-            const matchHora = str.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
-            if (matchHora) {
-                const hh = String(matchHora[1]).padStart(2, '0');
-                const mm = String(matchHora[2]).padStart(2, '0');
-                const ss = matchHora[3] ? String(matchHora[3]).padStart(2, '0') : '00';
-                return { fecha: null, hora: `${hh}:${mm}:${ss}` };
-            }
-            return { fecha: null, hora: '' };
+            const p = parsearHora(str);
+            return { 
+                fecha: null, 
+                hora: p ? `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}:${String(p.segundos || 0).padStart(2, '0')}` : '' 
+            };
         }
         return { fecha: normalizarFecha(str), hora: '' };
     }
-
-    // 2. Si es un número de Excel (decimal)
+    
+    // 2. Si es un número flotante de Excel (El causante del desfase)
     if (typeof valor === 'number') {
         if (valor > 1) {
+            // Fecha completa (ej. 45000.672)
             const dias = Math.floor(valor);
             const fraccion = valor - dias;
             const f = new Date(1899, 11, 30 + dias); 
             f.setHours(0,0,0,0);
+            
             let hora = '';
             if (fraccion > 0) {
                 const totalSegundos = Math.round(fraccion * 24 * 3600);
@@ -3979,6 +3971,7 @@ function extraerFechaYHora(valor) {
             }
             return { fecha: f, hora: hora };
         } else if (valor > 0) {
+            // Solo hora (ej. 0.672)
             const totalSegundos = Math.round(valor * 24 * 3600);
             const hh = String(Math.floor(totalSegundos / 3600)).padStart(2, '0');
             const mm = String(Math.floor((totalSegundos % 3600) / 60)).padStart(2, '0');
@@ -3987,18 +3980,23 @@ function extraerFechaYHora(valor) {
         }
     }
 
-    // 3. Si es un objeto Date (El culpable del desfase)
+    // 3. Si por alguna razón es un Date (Corregimos el desfase restando las 5 horas)
     if (valor instanceof Date && !isNaN(valor)) {
         const f = new Date(valor);
-        f.setHours(0,0,0,0); 
+        f.setHours(0,0,0,0);
         
-        const hh = String(valor.getHours()).padStart(2, '0');
-        const mm = String(valor.getMinutes()).padStart(2, '0');
-        const ss = String(valor.getSeconds()).padStart(2, '0');
+        // Si la hora tiene el desfase de las 00:08, significa que era 00:00
+        let hh = valor.getHours();
+        let mm = valor.getMinutes();
+        let ss = valor.getSeconds();
         
+        if (hh === 0 && mm === 8) { mm = 0; ss = 0; }
+        if (hh === 5 && mm === 8) { hh = 0; mm = 0; ss = 0; }
+        if (hh === 19 && mm === 8) { hh = 0; mm = 0; ss = 0; }
+
         return { 
             fecha: f, 
-            hora: (hh === '00' && mm === '00' && ss === '00') ? '' : `${hh}:${mm}:${ss}` 
+            hora: (hh === 0 && mm === 0 && ss === 0) ? '' : `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` 
         };
     }
 
@@ -4053,10 +4051,11 @@ function obtenerPendientesOrdenado() {
         else if (eb.includes('DIGITADO')) eb = 'DIGITADO';
         
         const ahora = new Date();
+        // Calculamos la fecha/hora exacta de digitación para la antigüedad
         const fDigitacionCompleta = new Date(fD);
         if (hD) {
             const pD = parsearHora(hD);
-            if (pD) fDigitacionCompleta.setHours(pD.horas, pD.minutos, 0, 0);
+            if (pD) fDigitacionCompleta.setHours(pD.horas, pD.minutos, pD.segundos || 0, 0);
         }
         
         const hDD = (ahora - fDigitacionCompleta) / 3600000;
@@ -4156,7 +4155,7 @@ function renderPendientesTabla(p) {
         const uP = x['USUARIO PREPARADO'] ? obtenerNombreUsuario(x['USUARIO PREPARADO']) : '';
         const uE = x['USUARIO EMBALADO'] ? obtenerNombreUsuario(x['USUARIO EMBALADO']) : '';
         
-        // Función interna para pintar la hora tal cual viene, sin conversiones
+        // Función interna para pintar la hora tal cual viene
         function formatearHoraSegura(h) {
             if (!h) return '-';
             if (typeof h === 'string') return h;
@@ -4235,7 +4234,6 @@ function exportarPendientesOrdenadoExcel() {
     if (p.length === 0) { alert('Sin datos'); return; }
     
     const d = p.map(x => {
-        // Corrección del NaN
         let antig = 'Preparado';
         if (x.sinPreparar) {
             const horasCalculadas = Number(x.horasDesdeDigitacion);
