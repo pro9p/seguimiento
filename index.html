@@ -3924,9 +3924,8 @@
                 alert('✅ Exportado');
             } catch (e) { alert('❌ ' + e.message); }
         }
-      // ============ PENDIENTES DE ORDENADO ============
+     // ============ PENDIENTES DE ORDENADO ============
 
-// Función que lee el texto exacto de la hora, igual que el modal
 function obtenerHoraTexto(row, patron) {
     for (let k of Object.keys(row)) {
         if (k.toUpperCase().includes(patron.toUpperCase())) {
@@ -3945,16 +3944,16 @@ function obtenerHoraTexto(row, patron) {
                 const mm = String(totalMinutos % 60).padStart(2, '0');
                 return `${hh}:${mm}`;
             }
-            // Si es un Date
+            // Si es un Date (Usamos parsearHora para evitar el desfase de -5 horas)
             if (v instanceof Date && !isNaN(v)) {
-                return `${String(v.getHours()).padStart(2, '0')}:${String(v.getMinutes()).padStart(2, '0')}`;
+                const p = parsearHora(v);
+                if (p) return `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}`;
             }
         }
     }
     return '-';
 }
 
-// Función para leer la fecha exacta
 function obtenerFechaTexto(row, patron) {
     for (let k of Object.keys(row)) {
         if (k.toUpperCase().includes(patron.toUpperCase())) {
