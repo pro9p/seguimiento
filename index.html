@@ -3926,81 +3926,75 @@
         }
       // ============ PENDIENTES DE ORDENADO ============
 
-// Función definitiva para extraer fecha y hora sin desfases
-function extraerFechaYHora(valor) {
-    if (!valor) return { fecha: null, hora: '' };
-    
-    // 1. Si es un texto (lo más exacto)
-    if (typeof valor === 'string') {
-        const str = valor.trim();
-        if (str.includes(' ') || str.includes('T')) {
-            const partes = str.split(/[ T]/);
-            const f = normalizarFecha(partes[0]);
-            const p = parsearHora(partes[1]);
-            return { 
-                fecha: f, 
-                hora: p ? `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}:${String(p.segundos || 0).padStart(2, '0')}` : '' 
-            };
-        }
-        if (str.includes(':')) {
-            const p = parsearHora(str);
-            return { 
-                fecha: null, 
-                hora: p ? `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}:${String(p.segundos || 0).padStart(2, '0')}` : '' 
-            };
-        }
-        return { fecha: normalizarFecha(str), hora: '' };
-    }
-    
-    // 2. Si es un número flotante de Excel (El causante del desfase)
-    if (typeof valor === 'number') {
-        if (valor > 1) {
-            // Fecha completa (ej. 45000.672)
-            const dias = Math.floor(valor);
-            const fraccion = valor - dias;
-            const f = new Date(1899, 11, 30 + dias); 
-            f.setHours(0,0,0,0);
+// Función para extraer la hora exacta como texto (HH:MM)
+function extraerHoraTexto(row, patron) {
+    for (let k of Object.keys(row)) {
+        if (k.toUpperCase().includes(patron.toUpperCase())) {
+            let v = row[k];
+            if (!v && v !== 0) continue;
             
-            let hora = '';
-            if (fraccion > 0) {
-                const totalSegundos = Math.round(fraccion * 24 * 3600);
-                const hh = String(Math.floor(totalSegundos / 3600)).padStart(2, '0');
-                const mm = String(Math.floor((totalSegundos % 3600) / 60)).padStart(2, '0');
-                const ss = String(totalSegundos % 60).padStart(2, '0');
-                hora = `${hh}:${mm}:${ss}`;
+            // Si ya es un string (ej. "26/10/2026 16:09:14")
+            if (typeof v === 'string') {
+                if (v.includes(' ') || v.includes('T')) {
+                    const partes = v.split(/[ T]/);
+                    const p = parsearHora(partes[1]);
+                    if (p) return `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}`;
+                }
+                if (v.includes(':')) {
+                    const p = parsearHora(v);
+                    if (p) return `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}`;
+                }
             }
-            return { fecha: f, hora: hora };
-        } else if (valor > 0) {
-            // Solo hora (ej. 0.672)
-            const totalSegundos = Math.round(valor * 24 * 3600);
-            const hh = String(Math.floor(totalSegundos / 3600)).padStart(2, '0');
-            const mm = String(Math.floor((totalSegundos % 3600) / 60)).padStart(2, '0');
-            const ss = String(totalSegundos % 60).padStart(2, '0');
-            return { fecha: null, hora: `${hh}:${mm}:${ss}` };
+            
+            // Si es un decimal de Excel (ej. 0.333)
+            if (typeof v === 'number') {
+                const fraccion = v % 1;
+                const totalMinutos = Math.round(fraccion * 24 * 60);
+                const hh = String(Math.floor(totalMinutos / 60)).padStart(2, '0');
+                const mm = String(totalMinutos % 60).padStart(2, '0');
+                return `${hh}:${mm}`;
+            }
+            
+            // Si es un objeto Date
+            if (v instanceof Date && !isNaN(v)) {
+                const hh = String(v.getHours()).padStart(2, '0');
+                const mm = String(v.getMinutes()).padStart(2, '0');
+                return `${hh}:${mm}`;
+            }
         }
     }
+    return '-';
+}
 
-    // 3. Si por alguna razón es un Date (Corregimos el desfase restando las 5 horas)
-    if (valor instanceof Date && !isNaN(valor)) {
-        const f = new Date(valor);
-        f.setHours(0,0,0,0);
-        
-        // Si la hora tiene el desfase de las 00:08, significa que era 00:00
-        let hh = valor.getHours();
-        let mm = valor.getMinutes();
-        let ss = valor.getSeconds();
-        
-        if (hh === 0 && mm === 8) { mm = 0; ss = 0; }
-        if (hh === 5 && mm === 8) { hh = 0; mm = 0; ss = 0; }
-        if (hh === 19 && mm === 8) { hh = 0; mm = 0; ss = 0; }
-
-        return { 
-            fecha: f, 
-            hora: (hh === 0 && mm === 0 && ss === 0) ? '' : `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` 
-        };
+// Función para extraer la fecha (DD/MM/YYYY)
+function extraerFechaTexto(row, patron) {
+    for (let k of Object.keys(row)) {
+        if (k.toUpperCase().includes(patron.toUpperCase())) {
+            let v = row[k];
+            if (!v && v !== 0) continue;
+            
+            if (typeof v === 'string') {
+                if (v.includes(' ') || v.includes('T')) {
+                    const partes = v.split(/[ T]/);
+                    const f = normalizarFecha(partes[0]);
+                    if (f) return formatearSoloFecha(f);
+                }
+                const f = normalizarFecha(v);
+                if (f) return formatearSoloFecha(f);
+            }
+            
+            if (typeof v === 'number') {
+                const dias = Math.floor(v);
+                const f = new Date(1899, 11, 30 + dias);
+                if (!isNaN(f)) return formatearSoloFecha(f);
+            }
+            
+            if (v instanceof Date && !isNaN(v)) {
+                return formatearSoloFecha(v);
+            }
+        }
     }
-
-    return { fecha: null, hora: '' };
+    return '-';
 }
 
 function obtenerPendientesOrdenado() {
@@ -4009,15 +4003,6 @@ function obtenerPendientesOrdenado() {
     const pen = [];
     
     function buscarV(row, pc) { for (let k of Object.keys(row)) if (k.toUpperCase().includes(pc.toUpperCase())) { const v = row[k]; if (v !== undefined && v !== '' && v !== null) return v; } return ''; }
-    
-    function buscarFechaHora(row, pc) {
-        for (let k of Object.keys(row)) {
-            if (k.toUpperCase().includes(pc.toUpperCase())) {
-                if (row[k]) return extraerFechaYHora(row[k]);
-            }
-        }
-        return { fecha: null, hora: '' };
-    }
 
     const estados = ['DIGITADO','IMPRESO','RECEPCIONADO','RECEPCIONADO ALMACEN','PREPARADO','PREPARADO ALMACEN','EMBALADO','EMBALADO ALMACEN'];
     
@@ -4026,22 +4011,27 @@ function obtenerPendientesOrdenado() {
         if (!estados.some(e => sit.includes(e))) return;
         if (sit.includes('DESPACHADO')) return;
 
-        const dD = buscarFechaHora(row, 'DIGITACION') || buscarFechaHora(row, 'DIGITACIÓN');
-        const dI = buscarFechaHora(row, 'IMPRESION') || buscarFechaHora(row, 'IMPRESIÓN');
-        const dR = buscarFechaHora(row, 'RECEPCION') || buscarFechaHora(row, 'RECEPCIÓN');
-        const dP = buscarFechaHora(row, 'PREPARADO') || buscarFechaHora(row, 'PREPARACIÓN');
-        const dE = buscarFechaHora(row, 'EMBALADO') || buscarFechaHora(row, 'EMBALAJE');
-
-        const fD = dD.fecha; const hD = dD.hora;
-        const fI = dI.fecha; const hI = dI.hora;
-        const fR = dR.fecha; const hR = dR.hora;
-        const fP = dP.fecha; const hP = dP.hora;
-        const fE = dE.fecha; const hE = dE.hora;
+        // Extraemos los textos directamente de la fila
+        const fD = extraerFechaTexto(row, 'DIGITACION');
+        const hD = extraerHoraTexto(row, 'DIGITACION');
+        
+        const fI = extraerFechaTexto(row, 'IMPRESION');
+        const hI = extraerHoraTexto(row, 'IMPRESION');
+        
+        const fR = extraerFechaTexto(row, 'RECEPCION');
+        const hR = extraerHoraTexto(row, 'RECEPCION');
+        
+        const fP = extraerFechaTexto(row, 'PREPARADO');
+        const hP = extraerHoraTexto(row, 'PREPARADO');
+        
+        const fE = extraerFechaTexto(row, 'EMBALADO');
+        const hE = extraerHoraTexto(row, 'EMBALADO');
 
         const uP = buscarV(row, 'USUARIO PREPARADO') || buscarV(row, 'USUARIO_PREPARADO');
         const uE = buscarV(row, 'USUARIO EMBALADO') || buscarV(row, 'USUARIO_EMBALADO');
         
-        if (!fD) return;
+        // Si no hay fecha de digitación válida, saltamos el registro
+        if (fD === '-') return;
         
         let eb = sit;
         if (eb.includes('RECEPCIONADO ALMACEN') || eb.includes('RECEPCIONADO')) eb = 'RECEPCIONADO';
@@ -4050,15 +4040,15 @@ function obtenerPendientesOrdenado() {
         else if (eb.includes('IMPRESO')) eb = 'IMPRESO';
         else if (eb.includes('DIGITADO')) eb = 'DIGITADO';
         
+        // Calculamos la antigüedad aproximada
         const ahora = new Date();
-        // Calculamos la fecha/hora exacta de digitación para la antigüedad
-        const fDigitacionCompleta = new Date(fD);
-        if (hD) {
-            const pD = parsearHora(hD);
-            if (pD) fDigitacionCompleta.setHours(pD.horas, pD.minutos, pD.segundos || 0, 0);
+        const fParts = fD.split('/');
+        const fDigitacion = new Date(fParts[2], fParts[1]-1, fParts[0]);
+        if (hD !== '-') {
+            const hParts = hD.split(':');
+            fDigitacion.setHours(hParts[0], hParts[1], 0, 0);
         }
-        
-        const hDD = (ahora - fDigitacionCompleta) / 3600000;
+        const hDD = (ahora - fDigitacion) / 3600000;
         const sinPrep = !sit.includes('PREPARADO') && !sit.includes('EMBALADO');
         
         pen.push({
@@ -4071,12 +4061,12 @@ function obtenerPendientesOrdenado() {
             'UBIG PROVINCIA': row['UBIG PROVINCIA'] || '',
             'SITUACION': sit, 'estadoBase': eb,
             'horasDesdeDigitacion': hDD, 'sinPreparar': sinPrep,
-            'FECHA DIGITACION': fD, 'HORA DIGITACION': hD || '',
-            'FECHA IMPRESION': fI, 'HORA IMPRESION': hI || '',
-            'FECHA RECEPCION ALMACEN': fR, 'HORA RECEPCION ALMACEN': hR || '',
-            'FECHA PREPARADO ALMACEN': fP, 'HORA PREPARADO ALMACEN': hP || '',
+            'FECHA DIGITACION': fD, 'HORA DIGITACION': hD,
+            'FECHA IMPRESION': fI, 'HORA IMPRESION': hI,
+            'FECHA RECEPCION ALMACEN': fR, 'HORA RECEPCION ALMACEN': hR,
+            'FECHA PREPARADO ALMACEN': fP, 'HORA PREPARADO ALMACEN': hP,
             'USUARIO PREPARADO': uP || '',
-            'FECHA EMBALADO ALMACEN': fE, 'HORA EMBALADO ALMACEN': hE || '',
+            'FECHA EMBALADO ALMACEN': fE, 'HORA EMBALADO ALMACEN': hE,
             'USUARIO EMBALADO': uE || ''
         });
     });
@@ -4084,8 +4074,6 @@ function obtenerPendientesOrdenado() {
     pen.sort((a, b) => {
         const dA = new Date(a['FECHA DIGITACION']), dB = new Date(b['FECHA DIGITACION']);
         if (dA - dB !== 0) return dA - dB;
-        const hA = parsearHora(a['HORA DIGITACION']), hB = parsearHora(b['HORA DIGITACION']);
-        if (hA && hB) return (hA.horas*60 + hA.minutos) - (hB.horas*60 + hB.minutos);
         return 0;
     });
     return pen;
@@ -4116,7 +4104,7 @@ function aplicarFiltrosPendientes() {
             const fs = [
                 p['SERIE GUIA'], p['NUMERO GUIA'], p['SERIE FACT.'], 
                 p['NUMERO FACT.'], p['CLIENTE'], p['UBIG PROVINCIA'], 
-                formatearSoloFecha(p['FECHA DIGITACION'])
+                p['FECHA DIGITACION']
             ];
             if (!fs.some(f => String(f).toLowerCase().includes(q))) return false;
         }
@@ -4134,7 +4122,7 @@ function renderPendientesTabla(p) {
     document.getElementById('modalPendientesContador').innerText = `${fmtNum(p.length)} registros (total: ${fmtNum(pendientesCache.length)})`;
     
     const rf = {};
-    p.forEach(x => { const f = formatearSoloFecha(x['FECHA DIGITACION']); if (!rf[f]) rf[f] = 0; rf[f]++; });
+    p.forEach(x => { const f = x['FECHA DIGITACION']; if (!rf[f]) rf[f] = 0; rf[f]++; });
     document.getElementById('modalPendientesResumen').innerText = Object.keys(rf).map(f => `${f}: ${fmtNum(rf[f])}`).join(' | ') || 'Sin registros';
     
     const c48 = p.filter(x => x.sinPreparar && x.horasDesdeDigitacion > 48 && x.horasDesdeDigitacion <= 72).length;
@@ -4155,25 +4143,6 @@ function renderPendientesTabla(p) {
         const uP = x['USUARIO PREPARADO'] ? obtenerNombreUsuario(x['USUARIO PREPARADO']) : '';
         const uE = x['USUARIO EMBALADO'] ? obtenerNombreUsuario(x['USUARIO EMBALADO']) : '';
         
-        // Función interna para pintar la hora tal cual viene
-        function formatearHoraSegura(h) {
-            if (!h) return '-';
-            if (typeof h === 'string') return h;
-            if (h instanceof Date && !isNaN(h)) {
-                return `${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')}`;
-            }
-            return String(h);
-        }
-
-        const fI = x['FECHA IMPRESION'] ? formatearSoloFecha(x['FECHA IMPRESION']) : '-';
-        const hI = formatearHoraSegura(x['HORA IMPRESION']);
-        const fR = x['FECHA RECEPCION ALMACEN'] ? formatearSoloFecha(x['FECHA RECEPCION ALMACEN']) : '-';
-        const hR = formatearHoraSegura(x['HORA RECEPCION ALMACEN']);
-        const fP = x['FECHA PREPARADO ALMACEN'] ? formatearSoloFecha(x['FECHA PREPARADO ALMACEN']) : '-';
-        const hP = formatearHoraSegura(x['HORA PREPARADO ALMACEN']);
-        const fE = x['FECHA EMBALADO ALMACEN'] ? formatearSoloFecha(x['FECHA EMBALADO ALMACEN']) : '-';
-        const hE = formatearHoraSegura(x['HORA EMBALADO ALMACEN']);
-
         let aT = '';
         if (x.sinPreparar) { 
             const h = Math.round(x.horasDesdeDigitacion); 
@@ -4193,21 +4162,21 @@ function renderPendientesTabla(p) {
             <td class="col-provincia" title="${x['UBIG PROVINCIA']}">${x['UBIG PROVINCIA']}</td>
             <td><span class="estado-badge estado-pendiente">${x['SITUACION']}</span></td>
             
-            <td class="text-xs">${formatearSoloFecha(x['FECHA DIGITACION'])}</td>
-            <td class="text-xs">${formatearHoraSegura(x['HORA DIGITACION'])}</td>
+            <td class="text-xs">${x['FECHA DIGITACION']}</td>
+            <td class="text-xs">${x['HORA DIGITACION']}</td>
             
-            <td class="text-xs">${fI}</td>
-            <td class="text-xs">${hI}</td>
+            <td class="text-xs">${x['FECHA IMPRESION']}</td>
+            <td class="text-xs">${x['HORA IMPRESION']}</td>
             
-            <td class="text-xs">${fR}</td>
-            <td class="text-xs">${hR}</td>
+            <td class="text-xs">${x['FECHA RECEPCION ALMACEN']}</td>
+            <td class="text-xs">${x['HORA RECEPCION ALMACEN']}</td>
             
-            <td class="text-xs">${fP}</td>
-            <td class="text-xs">${hP}</td>
+            <td class="text-xs">${x['FECHA PREPARADO ALMACEN']}</td>
+            <td class="text-xs">${x['HORA PREPARADO ALMACEN']}</td>
             <td class="text-xs">${uP || '-'}</td>
             
-            <td class="text-xs">${fE}</td>
-            <td class="text-xs">${hE}</td>
+            <td class="text-xs">${x['FECHA EMBALADO ALMACEN']}</td>
+            <td class="text-xs">${x['HORA EMBALADO ALMACEN']}</td>
             <td class="text-xs">${uE || '-'}</td>
             
             <td class="text-xs font-bold">${aT}</td>`;
@@ -4244,30 +4213,16 @@ function exportarPendientesOrdenadoExcel() {
             }
         }
 
-        function formatearHoraSegura(h) {
-            if (!h) return '';
-            if (typeof h === 'string') return h;
-            if (h instanceof Date && !isNaN(h)) {
-                return `${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')}`;
-            }
-            return String(h);
-        }
-
         return {
             'SERIE GUIA': x['SERIE GUIA'], 'NUMERO GUIA': x['NUMERO GUIA'],
             'SERIE FACT.': x['SERIE FACT.'], 'NUMERO FACT.': x['NUMERO FACT.'],
             'CLIENTE': x['CLIENTE'], 'PROVINCIA': x['UBIG PROVINCIA'], 'SITUACION': x['SITUACION'],
-            'FECHA DIGITACION': formatearSoloFecha(x['FECHA DIGITACION']),
-            'HORA DIGITACION': formatearHoraSegura(x['HORA DIGITACION']),
-            'FECHA IMPRESION': x['FECHA IMPRESION'] ? formatearSoloFecha(x['FECHA IMPRESION']) : '',
-            'HORA IMPRESION': formatearHoraSegura(x['HORA IMPRESION']),
-            'FECHA RECEPCION': x['FECHA RECEPCION ALMACEN'] ? formatearSoloFecha(x['FECHA RECEPCION ALMACEN']) : '',
-            'HORA RECEPCION': formatearHoraSegura(x['HORA RECEPCION ALMACEN']),
-            'FECHA PREPARADO': x['FECHA PREPARADO ALMACEN'] ? formatearSoloFecha(x['FECHA PREPARADO ALMACEN']) : '',
-            'HORA PREPARADO': formatearHoraSegura(x['HORA PREPARADO ALMACEN']),
+            'FECHA DIGITACION': x['FECHA DIGITACION'], 'HORA DIGITACION': x['HORA DIGITACION'],
+            'FECHA IMPRESION': x['FECHA IMPRESION'], 'HORA IMPRESION': x['HORA IMPRESION'],
+            'FECHA RECEPCION': x['FECHA RECEPCION ALMACEN'], 'HORA RECEPCION': x['HORA RECEPCION ALMACEN'],
+            'FECHA PREPARADO': x['FECHA PREPARADO ALMACEN'], 'HORA PREPARADO': x['HORA PREPARADO ALMACEN'],
             'USUARIO PREPARADO': x['USUARIO PREPARADO'] ? obtenerNombreUsuario(x['USUARIO PREPARADO']) : '',
-            'FECHA EMBALADO': x['FECHA EMBALADO ALMACEN'] ? formatearSoloFecha(x['FECHA EMBALADO ALMACEN']) : '',
-            'HORA EMBALADO': formatearHoraSegura(x['HORA EMBALADO ALMACEN']),
+            'FECHA EMBALADO': x['FECHA EMBALADO ALMACEN'], 'HORA EMBALADO': x['HORA EMBALADO ALMACEN'],
             'USUARIO EMBALADO': x['USUARIO EMBALADO'] ? obtenerNombreUsuario(x['USUARIO EMBALADO']) : '',
             'ANTIGÜEDAD': antig
         };
