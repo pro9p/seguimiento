@@ -3929,42 +3929,46 @@
 
        // ============ PENDIENTES DE ORDENADO ============
 
-// Función para extraer fecha y hora asegurando que no haya desfases
+// Función definitiva para extraer fecha y hora sin desfases de zona horaria
 function extraerFechaYHora(valor) {
     if (!valor) return { fecha: null, hora: '' };
     
-    // 1. Texto plano (ej. "17/10/2026 16:09:14")
+    // 1. Si es un texto plano (ej. "17/10/2026 16:09:14")
     if (typeof valor === 'string') {
         const str = valor.trim();
         if (str.includes(' ') || str.includes('T')) {
             const partes = str.split(/[ T]/);
             const f = normalizarFecha(partes[0]);
-            const p = parsearHora(partes[1]);
-            if (p) {
-                const ss = p.segundos !== undefined ? p.segundos : 0;
-                return { fecha: f, hora: `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}:${String(ss).padStart(2, '0')}` };
+            // Extraemos la hora usando una expresión regular para no perder los segundos
+            const matchHora = partes[1].match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+            if (matchHora) {
+                const hh = String(matchHora[1]).padStart(2, '0');
+                const mm = String(matchHora[2]).padStart(2, '0');
+                const ss = matchHora[3] ? String(matchHora[3]).padStart(2, '0') : '00';
+                return { fecha: f, hora: `${hh}:${mm}:${ss}` };
             }
             return { fecha: f, hora: '' };
         }
         if (str.includes(':')) {
-            const p = parsearHora(str);
-            if (p) {
-                const ss = p.segundos !== undefined ? p.segundos : 0;
-                return { fecha: null, hora: `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}:${String(ss).padStart(2, '0')}` };
+            const matchHora = str.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+            if (matchHora) {
+                const hh = String(matchHora[1]).padStart(2, '0');
+                const mm = String(matchHora[2]).padStart(2, '0');
+                const ss = matchHora[3] ? String(matchHora[3]).padStart(2, '0') : '00';
+                return { fecha: null, hora: `${hh}:${mm}:${ss}` };
             }
             return { fecha: null, hora: '' };
         }
         return { fecha: normalizarFecha(str), hora: '' };
     }
 
-    // 2. Números de Excel (fracciones)
+    // 2. Si es un número de Excel (decimal)
     if (typeof valor === 'number') {
         if (valor > 1) {
             const dias = Math.floor(valor);
             const fraccion = valor - dias;
             const f = new Date(1899, 11, 30 + dias); 
             f.setHours(0,0,0,0);
-            
             let hora = '';
             if (fraccion > 0) {
                 const totalSegundos = Math.round(fraccion * 24 * 3600);
@@ -3983,7 +3987,7 @@ function extraerFechaYHora(valor) {
         }
     }
 
-    // 3. Objeto Date
+    // 3. Si es un objeto Date (El culpable del desfase)
     if (valor instanceof Date && !isNaN(valor)) {
         const f = new Date(valor);
         f.setHours(0,0,0,0); 
@@ -4281,20 +4285,6 @@ function exportarPendientesOrdenadoExcel() {
         alert('✅ Exportado');
     } catch (e) { alert('❌ ' + e.message); }
 }
-        // ============ NAVEGACIÓN ============
-        function cambiarPestana(pestana) {
-            document.querySelectorAll('.pestana').forEach(el => el.classList.add('hidden'));
-            document.getElementById(`pestana-${pestana}`).classList.remove('hidden');
-            const btns = document.querySelectorAll('.tab-btn');
-            btns.forEach(b => b.classList.remove('active', 'bg-blue-600', 'text-white'));
-            const aBtn = document.getElementById(`btn-tab-${pestana}`);
-            if (aBtn) aBtn.classList.add('active', 'bg-blue-600', 'text-white');
-            if (pestana === 'tabla') renderTablaGrid();
-            if (pestana === 'seguimiento') setTimeout(renderMapaSeguimiento, 200);
-            if (pestana === 'entregas') { actualizarDashboardEntregas(); setTimeout(renderMapaEntregas, 200); }
-            if (pestana === 'dashboard') setTimeout(() => renderMapaDashboard(lastDepMapGlobal), 200);
-        }
-
         // ============ INICIALIZACIÓN ============
         document.addEventListener('DOMContentLoaded', function() {
             inicializarFechasAvanceHoras();
