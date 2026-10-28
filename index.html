@@ -3926,69 +3926,49 @@
         }
       // ============ PENDIENTES DE ORDENADO ============
 
-// Función para extraer la hora exacta como texto (HH:MM)
-function extraerHoraTexto(row, patron) {
+// Función que lee el texto exacto de la hora, igual que el modal
+function obtenerHoraTexto(row, patron) {
     for (let k of Object.keys(row)) {
         if (k.toUpperCase().includes(patron.toUpperCase())) {
             let v = row[k];
             if (!v && v !== 0) continue;
             
-            // Si ya es un string (ej. "26/10/2026 16:09:14")
+            // Si es un texto (ej. "07:53" o "27/10/2026 07:53:00")
             if (typeof v === 'string') {
-                if (v.includes(' ') || v.includes('T')) {
-                    const partes = v.split(/[ T]/);
-                    const p = parsearHora(partes[1]);
-                    if (p) return `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}`;
-                }
-                if (v.includes(':')) {
-                    const p = parsearHora(v);
-                    if (p) return `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}`;
-                }
+                const p = parsearHora(v);
+                if (p) return `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}`;
             }
-            
-            // Si es un decimal de Excel (ej. 0.333)
+            // Si es un decimal de Excel
             if (typeof v === 'number') {
-                const fraccion = v % 1;
-                const totalMinutos = Math.round(fraccion * 24 * 60);
+                const totalMinutos = Math.round((v % 1) * 24 * 60);
                 const hh = String(Math.floor(totalMinutos / 60)).padStart(2, '0');
                 const mm = String(totalMinutos % 60).padStart(2, '0');
                 return `${hh}:${mm}`;
             }
-            
-            // Si es un objeto Date
+            // Si es un Date
             if (v instanceof Date && !isNaN(v)) {
-                const hh = String(v.getHours()).padStart(2, '0');
-                const mm = String(v.getMinutes()).padStart(2, '0');
-                return `${hh}:${mm}`;
+                return `${String(v.getHours()).padStart(2, '0')}:${String(v.getMinutes()).padStart(2, '0')}`;
             }
         }
     }
     return '-';
 }
 
-// Función para extraer la fecha (DD/MM/YYYY)
-function extraerFechaTexto(row, patron) {
+// Función para leer la fecha exacta
+function obtenerFechaTexto(row, patron) {
     for (let k of Object.keys(row)) {
         if (k.toUpperCase().includes(patron.toUpperCase())) {
             let v = row[k];
             if (!v && v !== 0) continue;
-            
             if (typeof v === 'string') {
-                if (v.includes(' ') || v.includes('T')) {
-                    const partes = v.split(/[ T]/);
-                    const f = normalizarFecha(partes[0]);
-                    if (f) return formatearSoloFecha(f);
-                }
-                const f = normalizarFecha(v);
+                const partes = v.split(/[ T]/);
+                const f = normalizarFecha(partes[0]);
                 if (f) return formatearSoloFecha(f);
             }
-            
             if (typeof v === 'number') {
-                const dias = Math.floor(v);
-                const f = new Date(1899, 11, 30 + dias);
+                const f = new Date(1899, 11, 30 + Math.floor(v));
                 if (!isNaN(f)) return formatearSoloFecha(f);
             }
-            
             if (v instanceof Date && !isNaN(v)) {
                 return formatearSoloFecha(v);
             }
@@ -4011,26 +3991,25 @@ function obtenerPendientesOrdenado() {
         if (!estados.some(e => sit.includes(e))) return;
         if (sit.includes('DESPACHADO')) return;
 
-        // Extraemos los textos directamente de la fila
-        const fD = extraerFechaTexto(row, 'DIGITACION');
-        const hD = extraerHoraTexto(row, 'DIGITACION');
+        // Extraemos fecha y hora directamente como texto
+        const fD = obtenerFechaTexto(row, 'DIGITACION');
+        const hD = obtenerHoraTexto(row, 'DIGITACION');
         
-        const fI = extraerFechaTexto(row, 'IMPRESION');
-        const hI = extraerHoraTexto(row, 'IMPRESION');
+        const fI = obtenerFechaTexto(row, 'IMPRESION');
+        const hI = obtenerHoraTexto(row, 'IMPRESION');
         
-        const fR = extraerFechaTexto(row, 'RECEPCION');
-        const hR = extraerHoraTexto(row, 'RECEPCION');
+        const fR = obtenerFechaTexto(row, 'RECEPCION');
+        const hR = obtenerHoraTexto(row, 'RECEPCION');
         
-        const fP = extraerFechaTexto(row, 'PREPARADO');
-        const hP = extraerHoraTexto(row, 'PREPARADO');
+        const fP = obtenerFechaTexto(row, 'PREPARADO');
+        const hP = obtenerHoraTexto(row, 'PREPARADO');
         
-        const fE = extraerFechaTexto(row, 'EMBALADO');
-        const hE = extraerHoraTexto(row, 'EMBALADO');
+        const fE = obtenerFechaTexto(row, 'EMBALADO');
+        const hE = obtenerHoraTexto(row, 'EMBALADO');
 
         const uP = buscarV(row, 'USUARIO PREPARADO') || buscarV(row, 'USUARIO_PREPARADO');
         const uE = buscarV(row, 'USUARIO EMBALADO') || buscarV(row, 'USUARIO_EMBALADO');
         
-        // Si no hay fecha de digitación válida, saltamos el registro
         if (fD === '-') return;
         
         let eb = sit;
@@ -4040,15 +4019,21 @@ function obtenerPendientesOrdenado() {
         else if (eb.includes('IMPRESO')) eb = 'IMPRESO';
         else if (eb.includes('DIGITADO')) eb = 'DIGITADO';
         
-        // Calculamos la antigüedad aproximada
+        // Calculamos la antigüedad
         const ahora = new Date();
-        const fParts = fD.split('/');
-        const fDigitacion = new Date(fParts[2], fParts[1]-1, fParts[0]);
-        if (hD !== '-') {
-            const hParts = hD.split(':');
-            fDigitacion.setHours(hParts[0], hParts[1], 0, 0);
+        let fDigitacionCompleta = new Date();
+        if (fD !== '-') {
+            const fParts = fD.split('/');
+            if (fParts.length === 3) {
+                fDigitacionCompleta = new Date(fParts[2], fParts[1]-1, fParts[0]);
+                if (hD !== '-') {
+                    const hParts = hD.split(':');
+                    fDigitacionCompleta.setHours(hParts[0], hParts[1], 0, 0);
+                }
+            }
         }
-        const hDD = (ahora - fDigitacion) / 3600000;
+        
+        const hDD = (ahora - fDigitacionCompleta) / 3600000;
         const sinPrep = !sit.includes('PREPARADO') && !sit.includes('EMBALADO');
         
         pen.push({
@@ -4072,9 +4057,11 @@ function obtenerPendientesOrdenado() {
     });
     
     pen.sort((a, b) => {
-        const dA = new Date(a['FECHA DIGITACION']), dB = new Date(b['FECHA DIGITACION']);
+        if (a['FECHA DIGITACION'] === '-') return 1;
+        if (b['FECHA DIGITACION'] === '-') return -1;
+        const dA = new Date(a['FECHA DIGITACION'].split('/').reverse().join('-')), dB = new Date(b['FECHA DIGITACION'].split('/').reverse().join('-'));
         if (dA - dB !== 0) return dA - dB;
-        return 0;
+        return a['HORA DIGITACION'].localeCompare(b['HORA DIGITACION']);
     });
     return pen;
 }
