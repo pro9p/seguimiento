@@ -3929,19 +3929,20 @@
 
        // ============ PENDIENTES DE ORDENADO ============
 
-// Función maestra para extraer fecha y hora limpiando el error de zona horaria (08:36)
+// Función maestra definitiva: Extrae fecha y hora sin errores de zona horaria.
 function extraerFechaYHora(valor) {
     if (!valor) return { fecha: null, hora: '' };
     
-    // 1. Si es un texto (lo más seguro y exacto)
+    // 1. Si es un texto (lo más exacto, ej. "17/10/2026 10:00:00")
     if (typeof valor === 'string') {
         const str = valor.trim();
         if (str.includes(' ') || str.includes('T')) {
             const partes = str.split(/[ T]/);
             const f = normalizarFecha(partes[0]);
-            const p = parsearHora(partes[1]);
+            // Reemplazamos las comas por puntos por si las horas traen decimales raros
+            const p = parsearHora(partes[1].replace(',', '.'));
             if (p) {
-                let ss = p.segundos !== undefined ? p.segundos : 0;
+                const ss = p.segundos !== undefined ? p.segundos : 0;
                 return { fecha: f, hora: `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}:${String(ss).padStart(2, '0')}` };
             }
             return { fecha: f, hora: '' };
@@ -3949,7 +3950,7 @@ function extraerFechaYHora(valor) {
         if (str.includes(':')) {
             const p = parsearHora(str);
             if (p) {
-                let ss = p.segundos !== undefined ? p.segundos : 0;
+                const ss = p.segundos !== undefined ? p.segundos : 0;
                 return { fecha: null, hora: `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}:${String(ss).padStart(2, '0')}` };
             }
             return { fecha: null, hora: '' };
@@ -3957,9 +3958,9 @@ function extraerFechaYHora(valor) {
         return { fecha: normalizarFecha(str), hora: '' };
     }
 
-    // 2. Si es un número de Excel (fracción de día)
+    // 2. Si es un número de Excel
     if (typeof valor === 'number') {
-        if (valor > 1) {
+        if (valor > 1) { // Fecha + Hora
             const dias = Math.floor(valor);
             const fraccion = valor - dias;
             const f = new Date(1899, 11, 30 + dias); 
@@ -3974,7 +3975,7 @@ function extraerFechaYHora(valor) {
                 hora = `${hh}:${mm}:${ss}`;
             }
             return { fecha: f, hora: hora };
-        } else if (valor > 0) {
+        } else if (valor > 0) { // Solo hora
             const totalSegundos = Math.round(valor * 24 * 3600);
             const hh = String(Math.floor(totalSegundos / 3600)).padStart(2, '0');
             const mm = String(Math.floor((totalSegundos % 3600) / 60)).padStart(2, '0');
@@ -3983,7 +3984,7 @@ function extraerFechaYHora(valor) {
         }
     }
 
-    // 3. Si es un Objeto Date (Aquí corregimos el bug del 00:08:36)
+    // 3. Si es un Objeto Date
     if (valor instanceof Date && !isNaN(valor)) {
         const f = new Date(valor);
         f.setHours(0,0,0,0); 
@@ -3992,12 +3993,9 @@ function extraerFechaYHora(valor) {
         let mm = valor.getMinutes();
         let ss = valor.getSeconds();
 
-        // Si detecta el error de zona horaria (ej. 0:08 o 5:08), lo corrige a 00:00
-        if (hh === 0 && mm === 8) { mm = 0; ss = 0; }
-        if (hh === 5 && mm === 8) { hh = 0; mm = 0; ss = 0; }
-
         return { 
             fecha: f, 
+            // Si la hora es exactamente 0:00, la dejamos como vacía. Si no, la mostramos.
             hora: (hh === 0 && mm === 0 && ss === 0) ? '' : `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` 
         };
     }
@@ -4053,6 +4051,7 @@ function obtenerPendientesOrdenado() {
         else if (eb.includes('DIGITADO')) eb = 'DIGITADO';
         
         const ahora = new Date();
+        // Calculamos la antigüedad usando la fecha de digitación y su hora exacta
         const fDigitacionCompleta = new Date(fD);
         if (hD) {
             const pD = parsearHora(hD);
@@ -4225,7 +4224,6 @@ function exportarPendientesOrdenadoExcel() {
     if (p.length === 0) { alert('Sin datos'); return; }
     
     const d = p.map(x => {
-        // SOLUCIÓN AL NaN: Calculamos la antigüedad a prueba de fallos
         let antig = '';
         if (x.sinPreparar) {
             if (typeof x.horasDesdeDigitacion === 'number' && !isNaN(x.horasDesdeDigitacion)) {
