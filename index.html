@@ -3925,80 +3925,161 @@
             } catch (e) { alert('❌ ' + e.message); }
         }
 
-        // ============ PENDIENTES DE ORDENADO ============
-        function obtenerPendientesOrdenado() {
-            if (!rawPedidosData || rawPedidosData.length === 0) return [];
-            const datos = filtrarPedidosValidos(rawPedidosData);
-            const pen = [];
-            function buscarV(row, pc) { for (let k of Object.keys(row)) if (k.toUpperCase().includes(pc.toUpperCase())) { const v = row[k]; if (v !== undefined && v !== '' && v !== null) return v; } return ''; }
-            function buscarF(row, pc) { for (let k of Object.keys(row)) if (k.toUpperCase().includes(pc.toUpperCase())) { const v = row[k]; if (v !== undefined && v !== '' && v !== null) { const f = normalizarFecha(v); if (f) return f; } } return null; }
-            const estados = ['DIGITADO','IMPRESO','RECEPCIONADO','RECEPCIONADO ALMACEN','PREPARADO','PREPARADO ALMACEN','EMBALADO','EMBALADO ALMACEN'];
-            datos.forEach(row => {
-                const sit = getString(row, ['SITUACION','SITUACIÓN']).toUpperCase().trim();
-                if (!estados.some(e => sit.includes(e))) return;
-                if (sit.includes('DESPACHADO')) return;
-                const fD = buscarF(row, 'DIGITACION') || buscarF(row, 'DIGITACIÓN');
-                let hD = buscarV(row, 'DIGITACION') || buscarV(row, 'DIGITACIÓN');
-                if (hD && hD instanceof Date) hD = formatearHoraCorta(hD);
-                const fI = buscarF(row, 'IMPRESION') || buscarF(row, 'IMPRESIÓN');
-                let hI = buscarV(row, 'IMPRESION') || buscarV(row, 'IMPRESIÓN');
-                if (hI && hI instanceof Date) hI = formatearHoraCorta(hI);
-                const fR = buscarF(row, 'RECEPCION') || buscarF(row, 'RECEPCIÓN');
-                let hR = buscarV(row, 'RECEPCION') || buscarV(row, 'RECEPCIÓN');
-                if (hR && hR instanceof Date) hR = formatearHoraCorta(hR);
-                const fP = buscarF(row, 'PREPARADO') || buscarF(row, 'PREPARACIÓN');
-                let hP = buscarV(row, 'PREPARADO') || buscarV(row, 'PREPARACIÓN');
-                if (hP && hP instanceof Date) hP = formatearHoraCorta(hP);
-                const fE = buscarF(row, 'EMBALADO') || buscarF(row, 'EMBALAJE');
-                let hE = buscarV(row, 'EMBALADO') || buscarV(row, 'EMBALAJE');
-                if (hE && hE instanceof Date) hE = formatearHoraCorta(hE);
-                const uP = buscarV(row, 'USUARIO PREPARADO') || buscarV(row, 'USUARIO_PREPARADO');
-                const uE = buscarV(row, 'USUARIO EMBALADO') || buscarV(row, 'USUARIO_EMBALADO');
-                if (!fD) return;
-                let eb = sit;
-                if (eb.includes('RECEPCIONADO ALMACEN') || eb.includes('RECEPCIONADO')) eb = 'RECEPCIONADO';
-                else if (eb.includes('PREPARADO ALMACEN') || eb.includes('PREPARADO')) eb = 'PREPARADO';
-                else if (eb.includes('EMBALADO ALMACEN') || eb.includes('EMBALADO')) eb = 'EMBALADO';
-                else if (eb.includes('IMPRESO')) eb = 'IMPRESO';
-                else if (eb.includes('DIGITADO')) eb = 'DIGITADO';
-                const ahora = new Date();
-                const hDD = (ahora - fD) / 3600000;
-                const sinPrep = !sit.includes('PREPARADO') && !sit.includes('EMBALADO');
-                pen.push({
-                    'ALMACEN ORIGEN': row['ALMACEN ORIGEN'] || '',
-                    'SERIE GUIA': row['SERIE GUIA'] || '',
-                    'NUMERO GUIA': row['NUMERO GUIA'] || '',
-                    'SERIE FACT.': row['SERIE FACT.'] || '',
-                    'NUMERO FACT.': row['NUMERO FACT.'] || '',
-                    'CLIENTE': row['CLIENTE'] || '',
-                    'UBIG PROVINCIA': row['UBIG PROVINCIA'] || '',
-                    'SITUACION': sit, 'estadoBase': eb,
-                    'horasDesdeDigitacion': hDD, 'sinPreparar': sinPrep,
-                    'FECHA DIGITACION': fD, 'HORA DIGITACION': hD || '',
-                    'FECHA IMPRESION': fI, 'HORA IMPRESION': hI || '',
-                    'FECHA RECEPCION ALMACEN': fR, 'HORA RECEPCION ALMACEN': hR || '',
-                    'FECHA PREPARADO ALMACEN': fP, 'HORA PREPARADO ALMACEN': hP || '',
-                    'USUARIO PREPARADO': uP || '',
-                    'FECHA EMBALADO ALMACEN': fE, 'HORA EMBALADO ALMACEN': hE || '',
-                    'USUARIO EMBALADO': uE || ''
-                });
-            });
-            pen.sort((a, b) => {
-                const dA = new Date(a['FECHA DIGITACION']), dB = new Date(b['FECHA DIGITACION']);
-                if (dA - dB !== 0) return dA - dB;
-                const hA = parsearHora(a['HORA DIGITACION']), hB = parsearHora(b['HORA DIGITACION']);
-                if (hA && hB) return (hA.horas*60 + hA.minutos) - (hB.horas*60 + hB.minutos);
-                return 0;
-            });
-            return pen;
-        }
+      
 
-        function actualizarBadgePendientesOrdenado() {
-            const p = obtenerPendientesOrdenado();
-            document.getElementById('badge-pendientes').innerText = fmtNum(p.length);
-        }
+       // ============ PENDIENTES DE ORDENADO ============
 
-        function aplicarFiltrosPendientes() {
+// Función maestra para extraer fecha y hora sin perder datos ni generar desfases
+function extraerFechaYHora(valor) {
+    if (!valor) return { fecha: null, hora: '' };
+    
+    // 1. Si ya es un Objeto Date
+    if (valor instanceof Date && !isNaN(valor)) {
+        const hh = String(valor.getHours()).padStart(2, '0');
+        const mm = String(valor.getMinutes()).padStart(2, '0');
+        const ss = String(valor.getSeconds()).padStart(2, '0');
+        return { 
+            fecha: valor, 
+            hora: (hh === '00' && mm === '00' && ss === '00') ? '' : `${hh}:${mm}:${ss}` 
+        };
+    }
+
+    // 2. Si es un número (Excel lo guarda como decimal internamente)
+    if (typeof valor === 'number') {
+        if (valor > 1) { // Contiene Fecha completa
+            const dias = Math.floor(valor);
+            const fraccion = valor - dias;
+            const f = new Date((dias - 25569) * 86400 * 1000); 
+            let hora = '';
+            if (fraccion > 0) {
+                const totalSegundos = Math.round(fraccion * 24 * 3600);
+                const hh = String(Math.floor(totalSegundos / 3600)).padStart(2, '0');
+                const mm = String(Math.floor((totalSegundos % 3600) / 60)).padStart(2, '0');
+                const ss = String(totalSegundos % 60).padStart(2, '0');
+                hora = `${hh}:${mm}:${ss}`;
+            }
+            return { fecha: f, hora: hora };
+        } else if (valor > 0) { // Contiene solo la hora
+            const totalSegundos = Math.round(valor * 24 * 3600);
+            const hh = String(Math.floor(totalSegundos / 3600)).padStart(2, '0');
+            const mm = String(Math.floor((totalSegundos % 3600) / 60)).padStart(2, '0');
+            const ss = String(totalSegundos % 60).padStart(2, '0');
+            return { fecha: null, hora: `${hh}:${mm}:${ss}` };
+        }
+    }
+
+    // 3. Si es un String de texto (ej. "15/10/2026 16:09:14")
+    if (typeof valor === 'string') {
+        const str = valor.trim();
+        if (str.includes(' ') || str.includes('T')) {
+            const partes = str.split(/[ T]/);
+            const f = normalizarFecha(partes[0]);
+            const p = parsearHora(partes[1]);
+            return { fecha: f, hora: p ? `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}` : '' };
+        }
+        if (str.includes(':')) {
+            const p = parsearHora(str);
+            return { fecha: null, hora: p ? `${String(p.horas).padStart(2, '0')}:${String(p.minutos).padStart(2, '0')}` : '' };
+        }
+        return { fecha: normalizarFecha(str), hora: '' };
+    }
+
+    return { fecha: null, hora: '' };
+}
+
+function obtenerPendientesOrdenado() {
+    if (!rawPedidosData || rawPedidosData.length === 0) return [];
+    const datos = filtrarPedidosValidos(rawPedidosData);
+    const pen = [];
+    
+    function buscarV(row, pc) { for (let k of Object.keys(row)) if (k.toUpperCase().includes(pc.toUpperCase())) { const v = row[k]; if (v !== undefined && v !== '' && v !== null) return v; } return ''; }
+    
+    function buscarFechaHora(row, pc) {
+        for (let k of Object.keys(row)) {
+            if (k.toUpperCase().includes(pc.toUpperCase())) {
+                if (row[k]) return extraerFechaYHora(row[k]);
+            }
+        }
+        return { fecha: null, hora: '' };
+    }
+
+    const estados = ['DIGITADO','IMPRESO','RECEPCIONADO','RECEPCIONADO ALMACEN','PREPARADO','PREPARADO ALMACEN','EMBALADO','EMBALADO ALMACEN'];
+    
+    datos.forEach(row => {
+        const sit = getString(row, ['SITUACION','SITUACIÓN']).toUpperCase().trim();
+        if (!estados.some(e => sit.includes(e))) return;
+        if (sit.includes('DESPACHADO')) return;
+
+        const dD = buscarFechaHora(row, 'DIGITACION') || buscarFechaHora(row, 'DIGITACIÓN');
+        const dI = buscarFechaHora(row, 'IMPRESION') || buscarFechaHora(row, 'IMPRESIÓN');
+        const dR = buscarFechaHora(row, 'RECEPCION') || buscarFechaHora(row, 'RECEPCIÓN');
+        const dP = buscarFechaHora(row, 'PREPARADO') || buscarFechaHora(row, 'PREPARACIÓN');
+        const dE = buscarFechaHora(row, 'EMBALADO') || buscarFechaHora(row, 'EMBALAJE');
+
+        const fD = dD.fecha; const hD = dD.hora;
+        const fI = dI.fecha; const hI = dI.hora;
+        const fR = dR.fecha; const hR = dR.hora;
+        const fP = dP.fecha; const hP = dP.hora;
+        const fE = dE.fecha; const hE = dE.hora;
+
+        const uP = buscarV(row, 'USUARIO PREPARADO') || buscarV(row, 'USUARIO_PREPARADO');
+        const uE = buscarV(row, 'USUARIO EMBALADO') || buscarV(row, 'USUARIO_EMBALADO');
+        
+        if (!fD) return;
+        
+        let eb = sit;
+        if (eb.includes('RECEPCIONADO ALMACEN') || eb.includes('RECEPCIONADO')) eb = 'RECEPCIONADO';
+        else if (eb.includes('PREPARADO ALMACEN') || eb.includes('PREPARADO')) eb = 'PREPARADO';
+        else if (eb.includes('EMBALADO ALMACEN') || eb.includes('EMBALADO')) eb = 'EMBALADO';
+        else if (eb.includes('IMPRESO')) eb = 'IMPRESO';
+        else if (eb.includes('DIGITADO')) eb = 'DIGITADO';
+        
+        const ahora = new Date();
+        const fDigitacionCompleta = new Date(fD);
+        if (hD) {
+            const pD = parsearHora(hD);
+            if (pD) fDigitacionCompleta.setHours(pD.horas, pD.minutos, 0, 0);
+        }
+        
+        const hDD = (ahora - fDigitacionCompleta) / 3600000;
+        const sinPrep = !sit.includes('PREPARADO') && !sit.includes('EMBALADO');
+        
+        pen.push({
+            'ALMACEN ORIGEN': row['ALMACEN ORIGEN'] || '',
+            'SERIE GUIA': row['SERIE GUIA'] || '',
+            'NUMERO GUIA': row['NUMERO GUIA'] || '',
+            'SERIE FACT.': row['SERIE FACT.'] || '',
+            'NUMERO FACT.': row['NUMERO FACT.'] || '',
+            'CLIENTE': row['CLIENTE'] || '',
+            'UBIG PROVINCIA': row['UBIG PROVINCIA'] || '',
+            'SITUACION': sit, 'estadoBase': eb,
+            'horasDesdeDigitacion': hDD, 'sinPreparar': sinPrep,
+            'FECHA DIGITACION': fD, 'HORA DIGITACION': hD || '',
+            'FECHA IMPRESION': fI, 'HORA IMPRESION': hI || '',
+            'FECHA RECEPCION ALMACEN': fR, 'HORA RECEPCION ALMACEN': hR || '',
+            'FECHA PREPARADO ALMACEN': fP, 'HORA PREPARADO ALMACEN': hP || '',
+            'USUARIO PREPARADO': uP || '',
+            'FECHA EMBALADO ALMACEN': fE, 'HORA EMBALADO ALMACEN': hE || '',
+            'USUARIO EMBALADO': uE || ''
+        });
+    });
+    
+    pen.sort((a, b) => {
+        const dA = new Date(a['FECHA DIGITACION']), dB = new Date(b['FECHA DIGITACION']);
+        if (dA - dB !== 0) return dA - dB;
+        const hA = parsearHora(a['HORA DIGITACION']), hB = parsearHora(b['HORA DIGITACION']);
+        if (hA && hB) return (hA.horas*60 + hA.minutos) - (hB.horas*60 + hB.minutos);
+        return 0;
+    });
+    return pen;
+}
+
+function actualizarBadgePendientesOrdenado() {
+    const p = obtenerPendientesOrdenado();
+    document.getElementById('badge-pendientes').innerText = fmtNum(p.length);
+}
+
+function aplicarFiltrosPendientes() {
     const cbs = document.querySelectorAll('.filtro-situacion:checked');
     const fa = Array.from(cbs).map(cb => cb.value);
     document.getElementById('filtroBadge').innerText = fmtNum(fa.length);
@@ -4008,20 +4089,12 @@
     const zona = selectZona ? selectZona.value : 'TODOS';
 
     const filt = pendientesCache.filter(p => {
-        // 1. Filtro por situación (Checkboxes)
         if (!fa.includes(p.estadoBase)) return false;
-
-        // 2. Filtro por Zona (Local vs Provincia)
         const prov = String(p['UBIG PROVINCIA'] || '').toUpperCase().trim();
         const dep = String(p['UBIG DEPARTAMENTO'] || '').toUpperCase().trim();
-        
-        //  LOCAL TRUJILLO (puedes agregar más provincias aquí si lo necesitas)
-        const esLocal = (prov === 'TRUJILLO' || prov === 'TRUJILLO' || prov.includes('TRUJILLO') || dep === 'LA LIBERTAD' || dep === 'LA LIBERTAD');
-
+        const esLocal = (prov.includes('TRUJILLO') || dep.includes('LA LIBERTAD'));
         if (zona === 'LOCAL' && !esLocal) return false;
         if (zona === 'PROVINCIA' && esLocal) return false;
-
-        // 3. Filtro de búsqueda de texto
         if (q) {
             const fs = [
                 p['SERIE GUIA'], p['NUMERO GUIA'], p['SERIE FACT.'], 
@@ -4036,108 +4109,146 @@
     pendientesFiltradosCache = filt;
     renderPendientesTabla(filt);
 }
-        const aplicarFiltrosPendientesDebounced = debounce(aplicarFiltrosPendientes, 250);
+const aplicarFiltrosPendientesDebounced = debounce(aplicarFiltrosPendientes, 250);
 
-        function renderPendientesTabla(p) {
-            const tb = document.getElementById('tbody-pendientes-ordenado');
-            document.getElementById('modalPendientesTotal').innerText = fmtNum(p.length);
-            document.getElementById('modalPendientesContador').innerText = `${fmtNum(p.length)} registros (total: ${fmtNum(pendientesCache.length)})`;
-            const rf = {};
-            p.forEach(x => { const f = formatearSoloFecha(x['FECHA DIGITACION']); if (!rf[f]) rf[f] = 0; rf[f]++; });
-            document.getElementById('modalPendientesResumen').innerText = Object.keys(rf).map(f => `${f}: ${fmtNum(rf[f])}`).join(' | ') || 'Sin registros';
-            const c48 = p.filter(x => x.sinPreparar && x.horasDesdeDigitacion > 48 && x.horasDesdeDigitacion <= 72).length;
-            const c72 = p.filter(x => x.sinPreparar && x.horasDesdeDigitacion > 72).length;
-            document.getElementById('modalPendientesColores').innerText = `🟡 ${fmtNum(c48)} (48h+) 🔴 ${fmtNum(c72)} (72h+)`;
-            tb.innerHTML = '';
-            if (p.length === 0) { tb.innerHTML = '<tr><td colspan="22" class="text-center py-4 text-slate-400">Sin coincidencias</td></tr>'; return; }
-            p.forEach((x, idx) => {
-                const tr = document.createElement('tr');
-                tr.className = "hover:bg-slate-50 border-b border-slate-100";
-                if (x.sinPreparar) { if (x.horasDesdeDigitacion > 72) tr.classList.add('fila-72horas'); else if (x.horasDesdeDigitacion > 48) tr.classList.add('fila-48horas'); }
-                const uP = x['USUARIO PREPARADO'] ? obtenerNombreUsuario(x['USUARIO PREPARADO']) : '';
-                const uE = x['USUARIO EMBALADO'] ? obtenerNombreUsuario(x['USUARIO EMBALADO']) : '';
-                const fI = x['FECHA IMPRESION'] ? formatearSoloFecha(x['FECHA IMPRESION']) : '-';
-                const hI = x['HORA IMPRESION'] ? formatearHoraCortaDesdeString(x['HORA IMPRESION']) : '-';
-                const fR = x['FECHA RECEPCION ALMACEN'] ? formatearSoloFecha(x['FECHA RECEPCION ALMACEN']) : '-';
-                const hR = x['HORA RECEPCION ALMACEN'] ? formatearHoraCortaDesdeString(x['HORA RECEPCION ALMACEN']) : '-';
-                const fP = x['FECHA PREPARADO ALMACEN'] ? formatearSoloFecha(x['FECHA PREPARADO ALMACEN']) : '-';
-                const hP = x['HORA PREPARADO ALMACEN'] ? formatearHoraCortaDesdeString(x['HORA PREPARADO ALMACEN']) : '-';
-                const fE = x['FECHA EMBALADO ALMACEN'] ? formatearSoloFecha(x['FECHA EMBALADO ALMACEN']) : '-';
-                const hE = x['HORA EMBALADO ALMACEN'] ? formatearHoraCortaDesdeString(x['HORA EMBALADO ALMACEN']) : '-';
-                let aT = '';
-                if (x.sinPreparar) { const h = Math.round(x.horasDesdeDigitacion); aT = h > 72 ? `🔴 ${h}h` : (h > 48 ? `🟡 ${h}h` : `${h}h`); }
-                else aT = '✓&nbsp;Preparado';
-                tr.innerHTML = `
-                    <td class="text-center font-bold text-slate-400">${idx+1}</td>
-                    <td>${x['ALMACEN ORIGEN']}</td>
-                    <td>${x['SERIE GUIA']}</td>
-                    <td class="font-mono text-xs">${x['NUMERO GUIA']}</td>
-                    <td>${x['SERIE FACT.']}</td>
-                    <td class="font-mono text-xs font-semibold">${x['NUMERO FACT.']}</td>
-                    <td class="col-cliente" title="${x['CLIENTE']}">${x['CLIENTE']}</td>
-                    <td class="col-provincia" title="${x['UBIG PROVINCIA']}">${x['UBIG PROVINCIA']}</td>
-                    <td><span class="estado-badge estado-pendiente">${x['SITUACION']}</span></td>
-                    <td class="text-xs">${formatearSoloFecha(x['FECHA DIGITACION'])}</td>
-                    <td class="text-xs">${formatearHoraCorta(x['FECHA DIGITACION'])}</td>
-                    <td class="text-xs">${fI}</td>
-                    <td class="text-xs">${hI}</td>
-                    <td class="text-xs">${fR}</td>
-                    <td class="text-xs">${hR}</td>
-                    <td class="text-xs">${fP}</td>
-                    <td class="text-xs">${hP}</td>
-                    <td class="text-xs">${uP || '-'}</td>
-                    <td class="text-xs">${fE}</td>
-                    <td class="text-xs">${hE}</td>
-                    <td class="text-xs">${uE || '-'}</td>
-                    <td class="text-xs font-bold">${aT}</td>`;
-                tb.appendChild(tr);
-            });
+function renderPendientesTabla(p) {
+    const tb = document.getElementById('tbody-pendientes-ordenado');
+    document.getElementById('modalPendientesTotal').innerText = fmtNum(p.length);
+    document.getElementById('modalPendientesContador').innerText = `${fmtNum(p.length)} registros (total: ${fmtNum(pendientesCache.length)})`;
+    
+    const rf = {};
+    p.forEach(x => { const f = formatearSoloFecha(x['FECHA DIGITACION']); if (!rf[f]) rf[f] = 0; rf[f]++; });
+    document.getElementById('modalPendientesResumen').innerText = Object.keys(rf).map(f => `${f}: ${fmtNum(rf[f])}`).join(' | ') || 'Sin registros';
+    
+    const c48 = p.filter(x => x.sinPreparar && x.horasDesdeDigitacion > 48 && x.horasDesdeDigitacion <= 72).length;
+    const c72 = p.filter(x => x.sinPreparar && x.horasDesdeDigitacion > 72).length;
+    document.getElementById('modalPendientesColores').innerText = `🟡 ${fmtNum(c48)} (48h+) 🔴 ${fmtNum(c72)} (72h+)`;
+    
+    tb.innerHTML = '';
+    if (p.length === 0) { tb.innerHTML = '<tr><td colspan="22" class="text-center py-4 text-slate-400">Sin coincidencias</td></tr>'; return; }
+    
+    p.forEach((x, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50 border-b border-slate-100";
+        if (x.sinPreparar) { 
+            if (x.horasDesdeDigitacion > 72) tr.classList.add('fila-72horas'); 
+            else if (x.horasDesdeDigitacion > 48) tr.classList.add('fila-48horas'); 
+        }
+        
+        const uP = x['USUARIO PREPARADO'] ? obtenerNombreUsuario(x['USUARIO PREPARADO']) : '';
+        const uE = x['USUARIO EMBALADO'] ? obtenerNombreUsuario(x['USUARIO EMBALADO']) : '';
+        
+        const fI = x['FECHA IMPRESION'] ? formatearSoloFecha(x['FECHA IMPRESION']) : '-';
+        const hI = x['HORA IMPRESION'] || '-';
+        const fR = x['FECHA RECEPCION ALMACEN'] ? formatearSoloFecha(x['FECHA RECEPCION ALMACEN']) : '-';
+        const hR = x['HORA RECEPCION ALMACEN'] || '-';
+        const fP = x['FECHA PREPARADO ALMACEN'] ? formatearSoloFecha(x['FECHA PREPARADO ALMACEN']) : '-';
+        const hP = x['HORA PREPARADO ALMACEN'] || '-';
+        const fE = x['FECHA EMBALADO ALMACEN'] ? formatearSoloFecha(x['FECHA EMBALADO ALMACEN']) : '-';
+        const hE = x['HORA EMBALADO ALMACEN'] || '-';
+
+        let aT = '';
+        if (x.sinPreparar) { 
+            const h = Math.round(x.horasDesdeDigitacion); 
+            aT = h > 72 ? `🔴 ${h}h` : (h > 48 ? `🟡 ${h}h` : `${h}h`); 
+        } else {
+            aT = '✓&nbsp;Preparado'; 
         }
 
-        function abrirModalPendientesOrdenado() {
-            pendientesCache = obtenerPendientesOrdenado();
-            pendientesFiltradosCache = pendientesCache;
-            document.querySelectorAll('.filtro-situacion').forEach(cb => cb.checked = true);
-            document.getElementById('inputBuscarPendientes').value = '';
-            renderPendientesTabla(pendientesCache);
-            document.getElementById('filtroBadge').innerText = '5';
-            document.getElementById('modalPendientesOrdenado').classList.remove('hidden');
-        }
-        function cerrarModalPendientesOrdenado() { document.getElementById('modalPendientesOrdenado').classList.add('hidden'); }
+        tr.innerHTML = `
+            <td class="text-center font-bold text-slate-400">${idx+1}</td>
+            <td>${x['ALMACEN ORIGEN']}</td>
+            <td>${x['SERIE GUIA']}</td>
+            <td class="font-mono text-xs">${x['NUMERO GUIA']}</td>
+            <td>${x['SERIE FACT.']}</td>
+            <td class="font-mono text-xs font-semibold">${x['NUMERO FACT.']}</td>
+            <td class="col-cliente" title="${x['CLIENTE']}">${x['CLIENTE']}</td>
+            <td class="col-provincia" title="${x['UBIG PROVINCIA']}">${x['UBIG PROVINCIA']}</td>
+            <td><span class="estado-badge estado-pendiente">${x['SITUACION']}</span></td>
+            
+            <td class="text-xs">${formatearSoloFecha(x['FECHA DIGITACION'])}</td>
+            <td class="text-xs">${x['HORA DIGITACION'] || '-'}</td>
+            
+            <td class="text-xs">${fI}</td>
+            <td class="text-xs">${hI}</td>
+            
+            <td class="text-xs">${fR}</td>
+            <td class="text-xs">${hR}</td>
+            
+            <td class="text-xs">${fP}</td>
+            <td class="text-xs">${hP}</td>
+            <td class="text-xs">${uP || '-'}</td>
+            
+            <td class="text-xs">${fE}</td>
+            <td class="text-xs">${hE}</td>
+            <td class="text-xs">${uE || '-'}</td>
+            
+            <td class="text-xs font-bold">${aT}</td>`;
+        tb.appendChild(tr);
+    });
+}
 
-        function exportarPendientesOrdenadoExcel() {
-            const p = pendientesFiltradosCache.length > 0 ? pendientesFiltradosCache : pendientesCache;
-            if (p.length === 0) { alert('Sin datos'); return; }
-            const d = p.map(x => ({
-                'SERIE GUIA': x['SERIE GUIA'], 'NUMERO GUIA': x['NUMERO GUIA'],
-                'SERIE FACT.': x['SERIE FACT.'], 'NUMERO FACT.': x['NUMERO FACT.'],
-                'CLIENTE': x['CLIENTE'], 'PROVINCIA': x['UBIG PROVINCIA'], 'SITUACION': x['SITUACION'],
-                'FECHA DIGITACION': formatearSoloFecha(x['FECHA DIGITACION']),
-                'HORA DIGITACION': formatearHoraCorta(x['FECHA DIGITACION']),
-                'FECHA IMPRESION': x['FECHA IMPRESION'] ? formatearSoloFecha(x['FECHA IMPRESION']) : '',
-                'HORA IMPRESION': x['HORA IMPRESION'] || '',
-                'FECHA RECEPCION': x['FECHA RECEPCION ALMACEN'] ? formatearSoloFecha(x['FECHA RECEPCION ALMACEN']) : '',
-                'HORA RECEPCION': x['HORA RECEPCION ALMACEN'] || '',
-                'FECHA PREPARADO': x['FECHA PREPARADO ALMACEN'] ? formatearSoloFecha(x['FECHA PREPARADO ALMACEN']) : '',
-                'HORA PREPARADO': x['HORA PREPARADO ALMACEN'] || '',
-                'USUARIO PREPARADO': x['USUARIO PREPARADO'] ? obtenerNombreUsuario(x['USUARIO PREPARADO']) : '',
-                'FECHA EMBALADO': x['FECHA EMBALADO ALMACEN'] ? formatearSoloFecha(x['FECHA EMBALADO ALMACEN']) : '',
-                'HORA EMBALADO': x['HORA EMBALADO ALMACEN'] || '',
-                'USUARIO EMBALADO': x['USUARIO EMBALADO'] ? obtenerNombreUsuario(x['USUARIO EMBALADO']) : '',
-                'ANTIGÜEDAD (horas)': x.sinPreparar ? Math.round(x.horasDigitacion) : 'Preparado'
-            }));
-            try {
-                const ws = XLSX.utils.json_to_sheet(d); const wb = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(wb, ws, 'Pendientes');
-                const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-                const blob = new Blob([wbout], { type: 'application/octet-stream' });
-                const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'Pendientes_Ordenado.xlsx';
-                document.body.appendChild(l); l.click(); document.body.removeChild(l);
-                setTimeout(() => URL.revokeObjectURL(l.href), 100);
-                alert('✅ Exportado');
-            } catch (e) { alert('❌ ' + e.message); }
+function abrirModalPendientesOrdenado() {
+    pendientesCache = obtenerPendientesOrdenado();
+    pendientesFiltradosCache = pendientesCache;
+    document.querySelectorAll('.filtro-situacion').forEach(cb => cb.checked = true);
+    document.getElementById('inputBuscarPendientes').value = '';
+    renderPendientesTabla(pendientesCache);
+    document.getElementById('filtroBadge').innerText = '5';
+    document.getElementById('modalPendientesOrdenado').classList.remove('hidden');
+}
+
+function cerrarModalPendientesOrdenado() { 
+    document.getElementById('modalPendientesOrdenado').classList.add('hidden'); 
+}
+
+function exportarPendientesOrdenadoExcel() {
+    const p = pendientesFiltradosCache.length > 0 ? pendientesFiltradosCache : pendientesCache;
+    if (p.length === 0) { alert('Sin datos'); return; }
+    
+    const d = p.map(x => {
+        // SOLUCIÓN AL NaN: Calculamos la antigüedad a prueba de fallos
+        let antig = '';
+        if (x.sinPreparar) {
+            if (typeof x.horasDesdeDigitacion === 'number' && !isNaN(x.horasDesdeDigitacion)) {
+                antig = Math.round(x.horasDesdeDigitacion) + 'h';
+            } else {
+                antig = '0h'; // O 'Error'
+            }
+        } else {
+            antig = 'Preparado';
         }
 
+        return {
+            'SERIE GUIA': x['SERIE GUIA'], 'NUMERO GUIA': x['NUMERO GUIA'],
+            'SERIE FACT.': x['SERIE FACT.'], 'NUMERO FACT.': x['NUMERO FACT.'],
+            'CLIENTE': x['CLIENTE'], 'PROVINCIA': x['UBIG PROVINCIA'], 'SITUACION': x['SITUACION'],
+            'FECHA DIGITACION': formatearSoloFecha(x['FECHA DIGITACION']),
+            'HORA DIGITACION': x['HORA DIGITACION'] || '',
+            'FECHA IMPRESION': x['FECHA IMPRESION'] ? formatearSoloFecha(x['FECHA IMPRESION']) : '',
+            'HORA IMPRESION': x['HORA IMPRESION'] || '',
+            'FECHA RECEPCION': x['FECHA RECEPCION ALMACEN'] ? formatearSoloFecha(x['FECHA RECEPCION ALMACEN']) : '',
+            'HORA RECEPCION': x['HORA RECEPCION ALMACEN'] || '',
+            'FECHA PREPARADO': x['FECHA PREPARADO ALMACEN'] ? formatearSoloFecha(x['FECHA PREPARADO ALMACEN']) : '',
+            'HORA PREPARADO': x['HORA PREPARADO ALMACEN'] || '',
+            'USUARIO PREPARADO': x['USUARIO PREPARADO'] ? obtenerNombreUsuario(x['USUARIO PREPARADO']) : '',
+            'FECHA EMBALADO': x['FECHA EMBALADO ALMACEN'] ? formatearSoloFecha(x['FECHA EMBALADO ALMACEN']) : '',
+            'HORA EMBALADO': x['HORA EMBALADO ALMACEN'] || '',
+            'USUARIO EMBALADO': x['USUARIO EMBALADO'] ? obtenerNombreUsuario(x['USUARIO EMBALADO']) : '',
+            'ANTIGÜEDAD': antig
+        };
+    });
+    try {
+        const ws = XLSX.utils.json_to_sheet(d); const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Pendientes');
+        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([wbout], { type: 'application/octet-stream' });
+        const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'Pendientes_Ordenado.xlsx';
+        document.body.appendChild(l); l.click(); document.body.removeChild(l);
+        setTimeout(() => URL.revokeObjectURL(l.href), 100);
+        alert('✅ Exportado');
+    } catch (e) { alert('❌ ' + e.message); }
+}
         // ============ NAVEGACIÓN ============
         function cambiarPestana(pestana) {
             document.querySelectorAll('.pestana').forEach(el => el.classList.add('hidden'));
