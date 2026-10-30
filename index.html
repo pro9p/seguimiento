@@ -2986,6 +2986,12 @@
                         if (col.includes('FECHA') && v instanceof Date) v = formatearSoloFecha(v);
                         else if (col.includes('HORA') && v instanceof Date) v = formatearHoraCorta(v);
                         else if (v instanceof Date) v = formatearFechaHora(v);
+                        
+                        // 👇 AQUÍ ESTÁ LA MAGIA PARA EL MODAL GENÉRICO
+                        if (col.toUpperCase().includes('USUARIO') && v) {
+                            v = obtenerNombreUsuario(v);
+                        }
+
                         v = (v === null || v === undefined) ? '' : String(v);
                         rh += `<td class="p-2 border-r text-slate-700 max-w-[250px] truncate" title="${v.replace(/"/g, '&quot;')}">${v}</td>`;
                     });
@@ -3247,7 +3253,6 @@
             });
             mostrarModalConDatos(`Situación: ${estado}`, `Total: ${fmtNum(filt.length)}`, filt);
         }
-
         // ============ AMPLIAR TABLA ============
         function abrirModalAmpliarTabla(tipo) {
             const modal = document.getElementById('modalAmpliarTabla');
