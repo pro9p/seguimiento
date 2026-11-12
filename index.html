@@ -162,61 +162,7 @@
     
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-10">
-<script>
-    /<script>
-    (function() {
-        // CANDADO DE SEGURIDAD PROPIETARIO
-        <script>
-    (function() {
-        const dominiosPermitidos = ['seguimiento-blush.vercel.app', 'localhost', '127.0.0.1'];
-        
-        if (!dominiosPermitidos.includes(window.location.hostname)) {
-            
-            // Creamos el contenedor que cubrirá TODA la pantalla
-            const overlay = document.createElement('div');
-            overlay.style.cssText = `
-                position: fixed;
-                top: 0;
-                left: 0;
-                width: 100vw;
-                height: 100vh;
-                background-color: #0f172a;
-                color: white;
-                font-family: sans-serif;
-                z-index: 2147483647; /* El número más alto posible para que nada lo tape */
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                text-align: center;
-                padding: 20px;
-                margin: 0;
-                box-sizing: border-box;
-            `;
 
-            // El contenido del mensaje
-            overlay.innerHTML = `
-                <div>
-                    <h1 style="font-size: 32px; font-weight: bold; margin-bottom: 15px; margin-top: 0;">⛔ Acceso Denegado</h1>
-                    <p style="font-size: 18px; margin: 0;">Este sistema es propiedad exclusiva.</p>
-                    <p style="font-size: 14px; color: #94a3b8; margin-top: 15px;">La copia o clonación de este código está estrictamente prohibida.</p>
-                </div>
-            `;
-
-        
-            if (document.body) {
-                document.body.appendChild(overlay);
-            } else {
-                document.addEventListener('DOMContentLoaded', function() {
-                    document.body.appendChild(overlay);
-                });
-            }
-
-            // Detenemos el resto de la ejecución de tu app (así nadie puede usar los botones)
-            window.stop();
-        }
-    })();
-</script>
-        
     <!-- HEADER -->
     <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
@@ -1533,7 +1479,7 @@
             return totalMin;
         }
 
-        // ============ MENÚ DESPLEGABLE ============
+                // ============ MENÚ DESPLEGABLE ============
         function toggleMenu(id) {
             const menu = document.getElementById(id);
             if (!menu) return;
@@ -1548,6 +1494,55 @@
             }
         });
 
+        // ============ CAMBIAR PESTAÑAS ============
+        function cambiarPestana(nombre) {
+            // Ocultar todas las pestañas
+            document.querySelectorAll('.pestana').forEach(p => p.classList.add('hidden'));
+
+        
+            const panel = document.getElementById('pestana-' + nombre);
+            if (panel) panel.classList.remove('hidden');
+
+         
+            const mapaBtns = {
+                'dashboard': 'btn-tab-dash',
+                'seguimiento': 'btn-tab-seguimiento',
+                'entregas': 'btn-tab-entregas',
+                'tabla': 'btn-tab-table'
+            };
+
+            
+            Object.values(mapaBtns).forEach(id => {
+                const b = document.getElementById(id);
+                if (b) {
+                    b.classList.remove('active', 'bg-blue-600', 'text-white');
+                    b.classList.add('text-slate-300');
+                }
+            });
+
+           
+            const btn = document.getElementById(mapaBtns[nombre]);
+            if (btn) {
+                btn.classList.add('active', 'bg-blue-600', 'text-white');
+                btn.classList.remove('text-slate-300');
+            }
+
+            
+            if (nombre === 'dashboard' && typeof lastDepMapGlobal !== 'undefined' && lastDepMapGlobal) {
+                renderMapaDashboard(lastDepMapGlobal);
+            }
+            if (nombre === 'seguimiento') {
+                renderSeguimiento(); 
+                renderMetricasSeguimiento(); 
+                renderMapaSeguimiento();
+            }
+            if (nombre === 'entregas') {
+                actualizarDashboardEntregas();
+            }
+            if (nombre === 'tabla') {
+                renderTablaGrid();
+            }
+        }
         // ============ FORMATEADORES ============
         function fmtNum(n) {
             if (n === null || n === undefined || isNaN(n)) return '0';
