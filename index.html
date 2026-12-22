@@ -5252,8 +5252,8 @@ function esFilaProveedorExcluida(row) {
 function extraerMetricaComparativo(row, tipo, metrica) {
     if (tipo === 'proveedores') {
         if (metrica === 'entregas') return 1;
-        if (metrica === 'paletas') return getNumber(row, ['N° PALLETS','N° PALLET','PALLETS','PALLET']);
-        if (metrica === 'bultos') return getNumber(row, ['N° CAJAS','N° CAJA','CAJAS','CAJA']);
+        if (metrica === 'paletas') return getNumber(row, ['N° Pallets', 'N°Pallets', 'N° PALLETS', 'PALLETS', 'PALLET']);
+        if (metrica === 'bultos') return getNumber(row, ['N°Cajas', 'N°Caja', 'N° Cajas', 'N° CAJAS', 'CAJAS', 'CAJA']);
         return 0;
     }
     if (metrica === 'pedidos') return 1;
@@ -5266,8 +5266,9 @@ function extraerMetricaComparativo(row, tipo, metrica) {
 // ---------- AÑO / MES ----------
 function obtenerAnioMesFila(row, tipo) {
     const keysFecha = tipo === 'proveedores'
-        ? ['FECHA PROGRAMADA']
-        : ['FECHA DIGITACION','FECHA'];
+        ? ['Fecha Programa.', 'Fecha Programada', 'FECHA PROGRAMADA', 'Fecha Prog.', 'Fecha']
+        : ['FECHA DIGITACION', 'FECHA'];
+
     for (const k of keysFecha) {
         for (const kk of Object.keys(row)) {
             if (normalizarTexto(kk).includes(normalizarTexto(k))) {
@@ -5288,7 +5289,6 @@ function renderComparativo() {
 
     const dataset = tipo === 'proveedores' ? datosProveedores : [...datosCompAnterior, ...datosCompActual];
 
-    // Detectar fechas
     let hayFechas = false;
     for (const row of dataset) {
         if (obtenerAnioMesFila(row, tipo)) { hayFechas = true; break; }
@@ -5325,7 +5325,6 @@ function renderComparativo() {
         const ultimoVal = [...meses].reverse().find(v => v > 0) || 0;
         const tendGen = primerVal > 0 ? ((ultimoVal - primerVal) / primerVal) * 100 : 0;
 
-        // KPIs
         document.getElementById('compKpiLblA').innerText = 'Total Año';
         document.getElementById('compKpiLblB').innerText = 'Promedio Mensual';
         document.getElementById('compKpiLblDif').innerText = 'Pico';
@@ -5339,7 +5338,6 @@ function renderComparativo() {
             ? `<span class="text-emerald-600">▲ +${fmtDec(tendGen,1)}%</span>`
             : (tendGen < 0 ? `<span class="text-red-600">▼ ${fmtDec(tendGen,1)}%</span>` : '— Sin cambio');
 
-        // Tabla encabezado
         thead.innerHTML = `<tr>
             <th class="p-2 border">Mes</th>
             <th class="p-2 border text-right">Valor</th>
@@ -5378,7 +5376,6 @@ function renderComparativo() {
         document.getElementById('compTituloGraficoMensual').innerText = `Evolución Mensual ${anio}`;
         document.getElementById('compTituloGraficoVar').innerText = `Variación % Mes a Mes ${anio}`;
 
-        // Gráfico evolución
         const ctx1 = document.getElementById('chartComparativoMensual').getContext('2d');
         if (chartCompMensualInst) chartCompMensualInst.destroy();
         chartCompMensualInst = new Chart(ctx1, {
@@ -5387,14 +5384,9 @@ function renderComparativo() {
                 labels: MESES_NOMBRES,
                 datasets: [{ label: `Año ${anio}`, data: meses, backgroundColor: '#3b82f6', borderRadius: 4 }]
             },
-            options: {
-                responsive: true, maintainAspectRatio: false,
-                plugins: { legend: { position: 'top' }, datalabels: { display: false } },
-                scales: { x: { grid: { display: false } }, y: { beginAtZero: true } }
-            }
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' }, datalabels: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }
         });
 
-        // Gráfico variación %
         const ctx2 = document.getElementById('chartComparativoVariacion').getContext('2d');
         if (chartCompVariacionInst) chartCompVariacionInst.destroy();
         const vars = meses.map((v, i) => {
@@ -5408,11 +5400,7 @@ function renderComparativo() {
                 labels: MESES_NOMBRES,
                 datasets: [{ label: 'Variación %', data: vars, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.2)', fill: true, tension: 0.3, pointRadius: 4, pointBackgroundColor: '#10b981', pointBorderColor: '#fff', pointBorderWidth: 2 }]
             },
-            options: {
-                responsive: true, maintainAspectRatio: false,
-                plugins: { legend: { display: false }, datalabels: { display: false } },
-                scales: { x: { grid: { display: false } }, y: { beginAtZero: true } }
-            }
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }
         });
 
         return;
@@ -5445,9 +5433,9 @@ function renderComparativo() {
 
         if (tipo === 'proveedores') {
             const prov = String(row['Proveedor'] || row['PROVEEDOR'] || '').trim().toUpperCase();
-            const cajas = getNumber(row, ['N° CAJAS','N° CAJA','CAJAS','CAJA']);
+            const cajas = getNumber(row, ['N°Cajas', 'N°Caja', 'N° Cajas', 'N° CAJAS', 'CAJAS', 'CAJA']);
             const ent = getNumber(row, ['N° ENTREGAS','ENTREGAS']) || 1;
-            const pal = getNumber(row, ['N° PALLETS','N° PALLET','PALLETS','PALLET']);
+            const pal = getNumber(row, ['N° Pallets', 'N°Pallets', 'N° PALLETS', 'PALLETS', 'PALLET']);
 
             if (am) {
                 const val = extraerMetricaComparativo(row, tipo, metrica);
@@ -5500,7 +5488,6 @@ function renderComparativo() {
         ? '<span class="text-emerald-600">▲ Crecimiento</span>'
         : (dif < 0 ? '<span class="text-red-600">▼ Decrecimiento</span>' : '— Sin cambio');
 
-    // KPIs proveedores
     if (tipo === 'proveedores') {
         const provUnicos = hayFechas ? provSetB.size : provSetResumen.size;
         const totalEnt = hayFechas ? totEntregasB : totEntregasResumen;
@@ -5537,7 +5524,6 @@ function renderComparativo() {
         });
     }
 
-    // Tabla
     thead.innerHTML = `<tr>
         <th class="p-2 border">Mes</th>
         <th class="p-2 border text-right">Año Anterior</th>
@@ -5619,7 +5605,6 @@ function renderComparativo() {
     document.getElementById('compTituloGraficoMensual').innerText = 'Comparativo Mensual (Año Anterior vs Año Actual)';
     document.getElementById('compTituloGraficoVar').innerText = 'Variación % Mensual';
 
-    // Gráficos anuales
     const ctx1 = document.getElementById('chartComparativoMensual').getContext('2d');
     if (chartCompMensualInst) chartCompMensualInst.destroy();
     chartCompMensualInst = new Chart(ctx1, {
@@ -5714,7 +5699,6 @@ function exportarComparativoExcel() {
         alert('❌ ' + e.message);
     }
 }
-
         console.log('DIMEXA - Sistema cargado correctamente.');
     </script>
     <!-- CONTENEDOR DE TOASTS -->
