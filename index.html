@@ -885,6 +885,127 @@
             </div>
         </main>
     </div>
+    <!-- ================================================================ -->
+<!-- PESTAÑA COMPARATIVO                                              -->
+<!-- ================================================================ -->
+<div id="pestana-comparativo" class="pestana hidden">
+    <main class="max-w-7xl mx-auto px-4 mt-4 space-y-4">
+
+        <!-- FILTROS + BOTONES DE CARGA (solo visibles en esta pestaña) -->
+        <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-600">
+                <div class="flex items-center gap-1.5">
+                    <label>Tipo:</label>
+                    <select id="compTipo" onchange="cambiarTipoComparativo()" class="border rounded px-2 py-1 text-slate-700">
+                        <option value="pedidos">Pedidos</option>
+                        <option value="proveedores">Proveedores</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <label>Métrica:</label>
+                    <select id="compMetrica" onchange="renderComparativo()" class="border rounded px-2 py-1 text-slate-700"></select>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <label>Año Anterior:</label>
+                    <input type="number" id="compAnioAnterior" class="border rounded px-2 py-1 w-20 text-slate-700" onchange="renderComparativo()">
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <label>Año Actual:</label>
+                    <input type="number" id="compAnioActual" class="border rounded px-2 py-1 w-20 text-slate-700" onchange="renderComparativo()">
+                </div>
+            </div>
+
+            <!-- BOTONES DE CARGA EXCLUSIVOS DE COMPARATIVO -->
+            <div class="flex flex-wrap items-center gap-2">
+                <label class="bg-cyan-600 hover:bg-cyan-700 text-white px-2.5 py-1.5 rounded-lg font-semibold cursor-pointer transition flex items-center gap-1.5 text-xs">
+                    <span>📊</span>
+                    <span>Pedidos Año Ant.</span>
+                    <input type="file" id="inputCompPedAnt" accept=".xlsx, .xls" class="hidden" onchange="cargarExcelComparativo(event, 'pedidos_ant')">
+                </label>
+                <label class="bg-cyan-700 hover:bg-cyan-800 text-white px-2.5 py-1.5 rounded-lg font-semibold cursor-pointer transition flex items-center gap-1.5 text-xs">
+                    <span>📊</span>
+                    <span>Pedidos Año Act.</span>
+                    <input type="file" id="inputCompPedAct" accept=".xlsx, .xls" class="hidden" onchange="cargarExcelComparativo(event, 'pedidos_act')">
+                </label>
+                <label class="bg-teal-600 hover:bg-teal-700 text-white px-2.5 py-1.5 rounded-lg font-semibold cursor-pointer transition flex items-center gap-1.5 text-xs">
+                    <span>🏭</span>
+                    <span>Proveedores</span>
+                    <input type="file" id="inputCompProv" accept=".xlsx, .xls" class="hidden" onchange="cargarExcelComparativo(event, 'proveedores')">
+                </label>
+                <span id="compEstadoCarga" class="text-[11px] text-slate-500 italic">Sin archivos cargados</span>
+                <button onclick="exportarComparativoExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-semibold text-xs transition flex items-center gap-1.5">
+                    <span>⬇️</span> Exportar Comparativo
+                </button>
+            </div>
+        </div>
+
+        <!-- KPIs Pedidos -->
+        <div id="compKpiPedidos" class="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Año Anterior</p><p id="compKpiAnterior" class="text-xl font-black text-slate-700">0</p></div>
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Año Actual</p><p id="compKpiActual" class="text-xl font-black text-blue-600">0</p></div>
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Diferencia</p><p id="compKpiDif" class="text-xl font-black text-amber-600">0</p></div>
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Variación %</p><p id="compKpiVar" class="text-xl font-black text-emerald-600">0%</p></div>
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Tendencia</p><p id="compKpiTend" class="text-sm font-black text-slate-700">—</p></div>
+        </div>
+
+        <!-- KPIs Proveedores -->
+        <div id="compKpiProveedores" class="grid grid-cols-2 md:grid-cols-5 gap-3 hidden">
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">N° Proveedores</p><p id="compKpiProvUnicos" class="text-xl font-black text-slate-700">0</p></div>
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Total Entregas</p><p id="compKpiProvEntregas" class="text-xl font-black text-blue-600">0</p></div>
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Total Bultos (Cajas)</p><p id="compKpiProvBultos" class="text-xl font-black text-emerald-600">0</p></div>
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Total Paletas</p><p id="compKpiProvPaletas" class="text-xl font-black text-indigo-600">0</p></div>
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Top Proveedor</p><p id="compKpiProvTop" class="text-sm font-black text-amber-600 truncate">—</p></div>
+        </div>
+
+        <!-- Gráficos -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <h3 class="font-bold text-xs text-slate-700 border-b pb-2 mb-2">Comparativo Mensual (Año Anterior vs Año Actual)</h3>
+                <div class="h-72"><canvas id="chartComparativoMensual"></canvas></div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <h3 class="font-bold text-xs text-slate-700 border-b pb-2 mb-2">Variación % Mensual</h3>
+                <div class="h-72"><canvas id="chartComparativoVariacion"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Top 10 Proveedores -->
+        <div id="compBloqueTop10" class="grid grid-cols-1 md:grid-cols-2 gap-4 hidden">
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <h3 class="font-bold text-xs text-slate-700 border-b pb-2 mb-2">Top 10 Proveedores por Bultos</h3>
+                <div class="h-80"><canvas id="chartTop10Proveedores"></canvas></div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+                <h3 class="font-bold text-xs text-slate-700 border-b pb-2 mb-2">Top 10 Proveedores (Tabla)</h3>
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-slate-100 text-slate-600 font-semibold">
+                        <tr><th class="p-2 border">#</th><th class="p-2 border">Proveedor</th><th class="p-2 border text-right">N° Cajas (Bultos)</th><th class="p-2 border text-right">N° Entregas</th><th class="p-2 border text-right">% Bultos</th></tr>
+                    </thead>
+                    <tbody id="tb-top10-proveedores" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tabla comparativa mensual -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+            <h3 class="font-bold text-xs text-slate-700 border-b pb-2 mb-2">Tabla Comparativa Mes a Mes</h3>
+            <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-slate-100 text-slate-600 font-semibold">
+                    <tr>
+                        <th class="p-2 border">Mes</th>
+                        <th class="p-2 border text-right">Año Anterior</th>
+                        <th class="p-2 border text-right">Año Actual</th>
+                        <th class="p-2 border text-right">Diferencia</th>
+                        <th class="p-2 border text-right">Variación %</th>
+                        <th class="p-2 border text-center">Tendencia</th>
+                    </tr>
+                </thead>
+                <tbody id="tb-comparativo" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="tf-comparativo" class="bg-slate-50 font-bold"></tfoot>
+            </table>
+        </div>
+    </main>
+</div>
 
     <!-- MODAL DETALLE GENÉRICO -->
     <div id="modalDetalle" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
