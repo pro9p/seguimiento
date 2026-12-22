@@ -1619,54 +1619,55 @@
         });
 
         // ============ CAMBIAR PESTAÑAS ============
-        function cambiarPestana(nombre) {
-            // Ocultar todas las pestañas
-            document.querySelectorAll('.pestana').forEach(p => p.classList.add('hidden'));
+function cambiarPestana(nombre) {
+    // Ocultar todas las pestañas
+    document.querySelectorAll('.pestana').forEach(p => p.classList.add('hidden'));
 
-        
-            const panel = document.getElementById('pestana-' + nombre);
-            if (panel) panel.classList.remove('hidden');
+    const panel = document.getElementById('pestana-' + nombre);
+    if (panel) panel.classList.remove('hidden');
 
-         
-            const mapaBtns = {
-                'dashboard': 'btn-tab-dash',
-                'seguimiento': 'btn-tab-seguimiento',
-                'entregas': 'btn-tab-entregas',
-                'tabla': 'btn-tab-table'
-            };
+    const mapaBtns = {
+        'dashboard': 'btn-tab-dash',
+        'seguimiento': 'btn-tab-seguimiento',
+        'entregas': 'btn-tab-entregas',
+        'tabla': 'btn-tab-table',
+        'comparativo': 'btn-tab-comparativo'   //
+    };
 
-            
-            Object.values(mapaBtns).forEach(id => {
-                const b = document.getElementById(id);
-                if (b) {
-                    b.classList.remove('active', 'bg-blue-600', 'text-white');
-                    b.classList.add('text-slate-300');
-                }
-            });
-
-           
-            const btn = document.getElementById(mapaBtns[nombre]);
-            if (btn) {
-                btn.classList.add('active', 'bg-blue-600', 'text-white');
-                btn.classList.remove('text-slate-300');
-            }
-
-            
-            if (nombre === 'dashboard' && typeof lastDepMapGlobal !== 'undefined' && lastDepMapGlobal) {
-                renderMapaDashboard(lastDepMapGlobal);
-            }
-            if (nombre === 'seguimiento') {
-                renderSeguimiento(); 
-                renderMetricasSeguimiento(); 
-                renderMapaSeguimiento();
-            }
-            if (nombre === 'entregas') {
-                actualizarDashboardEntregas();
-            }
-            if (nombre === 'tabla') {
-                renderTablaGrid();
-            }
+    Object.values(mapaBtns).forEach(id => {
+        const b = document.getElementById(id);
+        if (b) {
+            b.classList.remove('active', 'bg-blue-600', 'text-white');
+            b.classList.add('text-slate-300');
         }
+    });
+
+    const btn = document.getElementById(mapaBtns[nombre]);
+    if (btn) {
+        btn.classList.add('active', 'bg-blue-600', 'text-white');
+        btn.classList.remove('text-slate-300');
+    }
+
+    if (nombre === 'dashboard' && typeof lastDepMapGlobal !== 'undefined' && lastDepMapGlobal) {
+        renderMapaDashboard(lastDepMapGlobal);
+    }
+    if (nombre === 'seguimiento') {
+        renderSeguimiento(); 
+        renderMetricasSeguimiento(); 
+        renderMapaSeguimiento();
+    }
+    if (nombre === 'entregas') {
+        actualizarDashboardEntregas();
+    }
+    if (nombre === 'tabla') {
+        renderTablaGrid();
+    }
+    if (nombre === 'comparativo') {
+        setTimeout(() => {
+            if (typeof cambiarTipoComparativo === 'function') cambiarTipoComparativo();
+        }, 200);
+    }
+}
         // ============ FORMATEADORES ============
         function fmtNum(n) {
             if (n === null || n === undefined || isNaN(n)) return '0';
@@ -4340,6 +4341,7 @@ function exportarPendientesOrdenadoExcel() {
             }
             actualizarBadgePendientesOrdenado();
             toggleFechasAvanceHoras();
+            if (typeof cambiarTipoComparativo === 'function') cambiarTipoComparativo();
 
             // Cargar feriados guardados
             try {
