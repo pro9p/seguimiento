@@ -894,9 +894,16 @@
 <div id="pestana-comparativo" class="pestana hidden">
     <main class="max-w-7xl mx-auto px-4 mt-4 space-y-4">
 
-        <!-- FILTROS + BOTONES DE CARGA (solo visibles en esta pestaña) -->
+        <!-- FILTROS + BOTONES DE CARGA -->
         <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-600">
+                <div class="flex items-center gap-1.5">
+                    <label>Modo:</label>
+                    <select id="compModo" onchange="toggleModoComparativo()" class="border rounded px-2 py-1 text-slate-700">
+                        <option value="anual">Año vs Año</option>
+                        <option value="mensual">Comportamiento Anual (mes a mes)</option>
+                    </select>
+                </div>
                 <div class="flex items-center gap-1.5">
                     <label>Tipo:</label>
                     <select id="compTipo" onchange="cambiarTipoComparativo()" class="border rounded px-2 py-1 text-slate-700">
@@ -908,17 +915,36 @@
                     <label>Métrica:</label>
                     <select id="compMetrica" onchange="renderComparativo()" class="border rounded px-2 py-1 text-slate-700"></select>
                 </div>
-                <div class="flex items-center gap-1.5">
-                    <label>Año Anterior:</label>
-                    <input type="number" id="compAnioAnterior" class="border rounded px-2 py-1 w-20 text-slate-700" onchange="renderComparativo()">
+
+                <!-- Filtros modo ANUAL -->
+                <div id="compFiltrosAnual" class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-1.5">
+                        <label>Año Anterior:</label>
+                        <input type="number" id="compAnioAnterior" class="border rounded px-2 py-1 w-20 text-slate-700" onchange="renderComparativo()">
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <label>Año Actual:</label>
+                        <input type="number" id="compAnioActual" class="border rounded px-2 py-1 w-20 text-slate-700" onchange="renderComparativo()">
+                    </div>
                 </div>
+
+                <!-- Filtros modo MENSUAL -->
+                <div id="compFiltrosMensual" class="flex flex-wrap items-center gap-3 hidden">
+                    <div class="flex items-center gap-1.5">
+                        <label>Año:</label>
+                        <input type="number" id="compAnioMes" class="border rounded px-2 py-1 w-20 text-slate-700" onchange="renderComparativo()">
+                    </div>
+                </div>
+
                 <div class="flex items-center gap-1.5">
-                    <label>Año Actual:</label>
-                    <input type="number" id="compAnioActual" class="border rounded px-2 py-1 w-20 text-slate-700" onchange="renderComparativo()">
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="compVerTodas" onchange="renderComparativo()" class="w-4 h-4 accent-blue-600">
+                        <span>Ver todas las métricas</span>
+                    </label>
                 </div>
             </div>
 
-            <!-- BOTONES DE CARGA EXCLUSIVOS DE COMPARATIVO -->
+            <!-- BOTONES DE CARGA -->
             <div class="flex flex-wrap items-center gap-2">
                 <label class="bg-cyan-600 hover:bg-cyan-700 text-white px-2.5 py-1.5 rounded-lg font-semibold cursor-pointer transition flex items-center gap-1.5 text-xs">
                     <span>📊</span>
@@ -942,13 +968,13 @@
             </div>
         </div>
 
-        <!-- KPIs Pedidos -->
+        <!-- KPIs Pedidos / Generales -->
         <div id="compKpiPedidos" class="grid grid-cols-2 md:grid-cols-5 gap-3">
-            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Año Anterior</p><p id="compKpiAnterior" class="text-xl font-black text-slate-700">0</p></div>
-            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Año Actual</p><p id="compKpiActual" class="text-xl font-black text-blue-600">0</p></div>
-            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Diferencia</p><p id="compKpiDif" class="text-xl font-black text-amber-600">0</p></div>
-            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Variación %</p><p id="compKpiVar" class="text-xl font-black text-emerald-600">0%</p></div>
-            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Tendencia</p><p id="compKpiTend" class="text-sm font-black text-slate-700">—</p></div>
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p id="compKpiLblA" class="text-[10px] font-semibold text-slate-400 uppercase">Año Anterior</p><p id="compKpiAnterior" class="text-xl font-black text-slate-700">0</p></div>
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p id="compKpiLblB" class="text-[10px] font-semibold text-slate-400 uppercase">Año Actual</p><p id="compKpiActual" class="text-xl font-black text-blue-600">0</p></div>
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p id="compKpiLblDif" class="text-[10px] font-semibold text-slate-400 uppercase">Diferencia</p><p id="compKpiDif" class="text-xl font-black text-amber-600">0</p></div>
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p id="compKpiLblVar" class="text-[10px] font-semibold text-slate-400 uppercase">Variación %</p><p id="compKpiVar" class="text-xl font-black text-emerald-600">0%</p></div>
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm"><p id="compKpiLblTend" class="text-[10px] font-semibold text-slate-400 uppercase">Tendencia</p><p id="compKpiTend" class="text-sm font-black text-slate-700">—</p></div>
         </div>
 
         <!-- KPIs Proveedores -->
@@ -963,11 +989,11 @@
         <!-- Gráficos -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                <h3 class="font-bold text-xs text-slate-700 border-b pb-2 mb-2">Comparativo Mensual (Año Anterior vs Año Actual)</h3>
+                <h3 id="compTituloGraficoMensual" class="font-bold text-xs text-slate-700 border-b pb-2 mb-2">Comparativo Mensual (Año Anterior vs Año Actual)</h3>
                 <div class="h-72"><canvas id="chartComparativoMensual"></canvas></div>
             </div>
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                <h3 class="font-bold text-xs text-slate-700 border-b pb-2 mb-2">Variación % Mensual</h3>
+                <h3 id="compTituloGraficoVar" class="font-bold text-xs text-slate-700 border-b pb-2 mb-2">Variación % Mensual</h3>
                 <div class="h-72"><canvas id="chartComparativoVariacion"></canvas></div>
             </div>
         </div>
@@ -989,11 +1015,11 @@
             </div>
         </div>
 
-        <!-- Tabla comparativa mensual -->
+        <!-- Tabla comparativa -->
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-            <h3 class="font-bold text-xs text-slate-700 border-b pb-2 mb-2">Tabla Comparativa Mes a Mes</h3>
+            <h3 id="compTituloTabla" class="font-bold text-xs text-slate-700 border-b pb-2 mb-2">Tabla Comparativa Mes a Mes</h3>
             <table class="w-full text-left text-xs border-collapse">
-                <thead class="bg-slate-100 text-slate-600 font-semibold">
+                <thead id="thead-comparativo" class="bg-slate-100 text-slate-600 font-semibold">
                     <tr>
                         <th class="p-2 border">Mes</th>
                         <th class="p-2 border text-right">Año Anterior</th>
@@ -1009,7 +1035,6 @@
         </div>
     </main>
 </div>
-
     <!-- MODAL DETALLE GENÉRICO -->
     <div id="modalDetalle" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div id="modalDetalleContainer" class="bg-white w-full max-w-[95vw] rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
@@ -5103,6 +5128,7 @@ let chartTop10ProvInst = null;
 
 const MESES_NOMBRES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
+// ---------- CARGA ----------
 function cargarExcelComparativo(event, cual) {
     const file = event.target.files[0];
     if (!file) return;
@@ -5153,17 +5179,34 @@ function detectarAniosComparativo() {
     const arr = Array.from(anios).sort();
     const inpA = document.getElementById('compAnioAnterior');
     const inpB = document.getElementById('compAnioActual');
-    if (inpA && inpB) {
-        if (arr.length >= 2) {
-            inpA.value = arr[0];
-            inpB.value = arr[arr.length - 1];
-        } else if (arr.length === 1) {
-            inpA.value = arr[0] - 1;
-            inpB.value = arr[0];
-        }
+    const inpM = document.getElementById('compAnioMes');
+    if (arr.length >= 2) {
+        if (inpA) inpA.value = arr[0];
+        if (inpB) inpB.value = arr[arr.length - 1];
+        if (inpM) inpM.value = arr[arr.length - 1];
+    } else if (arr.length === 1) {
+        if (inpA) inpA.value = arr[0] - 1;
+        if (inpB) inpB.value = arr[0];
+        if (inpM) inpM.value = arr[0];
     }
 }
 
+// ---------- MODO ----------
+function toggleModoComparativo() {
+    const modo = document.getElementById('compModo').value;
+    const fA = document.getElementById('compFiltrosAnual');
+    const fM = document.getElementById('compFiltrosMensual');
+    if (modo === 'anual') {
+        fA.classList.remove('hidden');
+        fM.classList.add('hidden');
+    } else {
+        fA.classList.add('hidden');
+        fM.classList.remove('hidden');
+    }
+    renderComparativo();
+}
+
+// ---------- TIPO ----------
 function cambiarTipoComparativo() {
     const tipo = document.getElementById('compTipo').value;
     const sel = document.getElementById('compMetrica');
@@ -5174,7 +5217,7 @@ function cambiarTipoComparativo() {
             <option value="pedidos">N° Pedidos</option>
             <option value="bultos">N° Bultos</option>
             <option value="items">N° Ítems</option>
-            <option value="valorizado">Valorizado</option>`;
+            <option value="valorizado">Valorizado (PREVEN)</option>`;
         document.getElementById('compKpiPedidos').classList.remove('hidden');
         document.getElementById('compKpiProveedores').classList.add('hidden');
         document.getElementById('compBloqueTop10').classList.add('hidden');
@@ -5190,6 +5233,7 @@ function cambiarTipoComparativo() {
     renderComparativo();
 }
 
+// ---------- EXCLUSIÓN PROVEEDORES ----------
 function esFilaProveedorExcluida(row) {
     let estado = '';
     for (const k of Object.keys(row)) {
@@ -5204,6 +5248,7 @@ function esFilaProveedorExcluida(row) {
     return false;
 }
 
+// ---------- MÉTRICA ----------
 function extraerMetricaComparativo(row, tipo, metrica) {
     if (tipo === 'proveedores') {
         if (metrica === 'entregas') return 1;
@@ -5214,10 +5259,11 @@ function extraerMetricaComparativo(row, tipo, metrica) {
     if (metrica === 'pedidos') return 1;
     if (metrica === 'bultos') return getNumber(row, ['BULTOS']);
     if (metrica === 'items') return getNumber(row, ['SKUs','SKU','CANTIDAD','UNIDADES']);
-    if (metrica === 'valorizado') return getNumber(row, ['VALOR','MONTO','IMPORTE','COSTO','SOLES','TOTAL']);
+    if (metrica === 'valorizado') return getNumber(row, ['PREVEN']);
     return 0;
 }
 
+// ---------- AÑO / MES ----------
 function obtenerAnioMesFila(row, tipo) {
     const keysFecha = tipo === 'proveedores'
         ? ['FECHA PROGRAMADA']
@@ -5233,61 +5279,216 @@ function obtenerAnioMesFila(row, tipo) {
     return null;
 }
 
+// ---------- RENDER PRINCIPAL ----------
 function renderComparativo() {
+    const modo = document.getElementById('compModo').value;
     const tipo = document.getElementById('compTipo').value;
     const metrica = document.getElementById('compMetrica').value;
+    const verTodas = document.getElementById('compVerTodas')?.checked || false;
+
+    const dataset = tipo === 'proveedores' ? datosProveedores : [...datosCompAnterior, ...datosCompActual];
+
+    // Detectar fechas
+    let hayFechas = false;
+    for (const row of dataset) {
+        if (obtenerAnioMesFila(row, tipo)) { hayFechas = true; break; }
+    }
+
+    const tb = document.getElementById('tb-comparativo');
+    const tf = document.getElementById('tf-comparativo');
+    const thead = document.getElementById('thead-comparativo');
+    tb.innerHTML = '';
+    tf.innerHTML = '';
+
+    // ============ MODO MENSUAL (COMPORTAMIENTO ANUAL) ============
+    if (modo === 'mensual') {
+        const anio = parseInt(document.getElementById('compAnioMes').value);
+        const meses = Array(12).fill(0);
+
+        dataset.forEach(row => {
+            if (tipo === 'proveedores' && esFilaProveedorExcluida(row)) return;
+            if (tipo === 'pedidos' && !esPedidoValido(row)) return;
+            const am = obtenerAnioMesFila(row, tipo);
+            if (!am || am.anio !== anio) return;
+            meses[am.mes] += extraerMetricaComparativo(row, tipo, metrica);
+        });
+
+        const totalAnual = meses.reduce((s,v)=>s+v,0);
+        const mesesConDato = meses.filter(v => v > 0);
+        const promedio = mesesConDato.length > 0 ? totalAnual / mesesConDato.length : 0;
+        const pico = Math.max(...meses);
+        const mesPico = MESES_NOMBRES[meses.indexOf(pico)] || '—';
+        const valleArr = meses.filter(v => v > 0);
+        const valle = valleArr.length > 0 ? Math.min(...valleArr) : 0;
+        const mesValle = valle > 0 ? MESES_NOMBRES[meses.indexOf(valle)] : '—';
+        const primerVal = meses.find(v => v > 0) || 0;
+        const ultimoVal = [...meses].reverse().find(v => v > 0) || 0;
+        const tendGen = primerVal > 0 ? ((ultimoVal - primerVal) / primerVal) * 100 : 0;
+
+        // KPIs
+        document.getElementById('compKpiLblA').innerText = 'Total Año';
+        document.getElementById('compKpiLblB').innerText = 'Promedio Mensual';
+        document.getElementById('compKpiLblDif').innerText = 'Pico';
+        document.getElementById('compKpiLblVar').innerText = 'Valle';
+        document.getElementById('compKpiLblTend').innerText = 'Tendencia General';
+        document.getElementById('compKpiAnterior').innerText = fmtNum(totalAnual);
+        document.getElementById('compKpiActual').innerText = fmtDec(promedio, 1);
+        document.getElementById('compKpiDif').innerText = `${fmtNum(pico)} (${mesPico})`;
+        document.getElementById('compKpiVar').innerText = `${fmtNum(valle)} (${mesValle})`;
+        document.getElementById('compKpiTend').innerHTML = tendGen > 0
+            ? `<span class="text-emerald-600">▲ +${fmtDec(tendGen,1)}%</span>`
+            : (tendGen < 0 ? `<span class="text-red-600">▼ ${fmtDec(tendGen,1)}%</span>` : '— Sin cambio');
+
+        // Tabla encabezado
+        thead.innerHTML = `<tr>
+            <th class="p-2 border">Mes</th>
+            <th class="p-2 border text-right">Valor</th>
+            <th class="p-2 border text-right">Mes Anterior</th>
+            <th class="p-2 border text-right">Diferencia</th>
+            <th class="p-2 border text-right">Variación %</th>
+            <th class="p-2 border text-center">Tendencia</th>
+        </tr>`;
+
+        meses.forEach((v, i) => {
+            const prev = i > 0 ? meses[i-1] : 0;
+            const dif = i > 0 ? v - prev : 0;
+            const vp = i > 0 && prev > 0 ? (dif / prev) * 100 : (i > 0 && v > 0 ? 100 : 0);
+            const tend = i === 0 ? '—' : (dif > 0 ? '▲' : (dif < 0 ? '▼' : '—'));
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50 border-b';
+            tr.innerHTML = `<td class="p-2 font-medium">${MESES_NOMBRES[i]}</td>
+                <td class="p-2 text-right font-semibold text-blue-600">${fmtNum(v)}</td>
+                <td class="p-2 text-right">${i > 0 ? fmtNum(prev) : '—'}</td>
+                <td class="p-2 text-right ${dif>=0?'text-emerald-600':'text-red-600'} font-bold">${i > 0 ? ((dif>=0?'+':'')+fmtNum(dif)) : '—'}</td>
+                <td class="p-2 text-right">${i > 0 ? fmtPct(vp,1) : '—'}</td>
+                <td class="p-2 text-center">${tend}</td>`;
+            tb.appendChild(tr);
+        });
+
+        tf.innerHTML = `<tr>
+            <td class="p-2 border-t-2">TOTAL ${anio}</td>
+            <td class="p-2 text-right">${fmtNum(totalAnual)}</td>
+            <td class="p-2 text-right">—</td>
+            <td class="p-2 text-right">—</td>
+            <td class="p-2 text-right">—</td>
+            <td class="p-2 text-right">—</td>
+        </tr>`;
+
+        document.getElementById('compTituloTabla').innerText = `Comportamiento Anual ${anio} (mes a mes)`;
+        document.getElementById('compTituloGraficoMensual').innerText = `Evolución Mensual ${anio}`;
+        document.getElementById('compTituloGraficoVar').innerText = `Variación % Mes a Mes ${anio}`;
+
+        // Gráfico evolución
+        const ctx1 = document.getElementById('chartComparativoMensual').getContext('2d');
+        if (chartCompMensualInst) chartCompMensualInst.destroy();
+        chartCompMensualInst = new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: MESES_NOMBRES,
+                datasets: [{ label: `Año ${anio}`, data: meses, backgroundColor: '#3b82f6', borderRadius: 4 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'top' }, datalabels: { display: false } },
+                scales: { x: { grid: { display: false } }, y: { beginAtZero: true } }
+            }
+        });
+
+        // Gráfico variación %
+        const ctx2 = document.getElementById('chartComparativoVariacion').getContext('2d');
+        if (chartCompVariacionInst) chartCompVariacionInst.destroy();
+        const vars = meses.map((v, i) => {
+            if (i === 0) return 0;
+            const prev = meses[i-1];
+            return prev > 0 ? ((v - prev) / prev) * 100 : (v > 0 ? 100 : 0);
+        });
+        chartCompVariacionInst = new Chart(ctx2, {
+            type: 'line',
+            data: {
+                labels: MESES_NOMBRES,
+                datasets: [{ label: 'Variación %', data: vars, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.2)', fill: true, tension: 0.3, pointRadius: 4, pointBackgroundColor: '#10b981', pointBorderColor: '#fff', pointBorderWidth: 2 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false }, datalabels: { display: false } },
+                scales: { x: { grid: { display: false } }, y: { beginAtZero: true } }
+            }
+        });
+
+        return;
+    }
+
+    // ============ MODO ANUAL (AÑO VS AÑO) ============
     const anioA = parseInt(document.getElementById('compAnioAnterior').value);
     const anioB = parseInt(document.getElementById('compAnioActual').value);
 
-    let dataset = [];
-    if (tipo === 'proveedores') dataset = datosProveedores;
-    else dataset = [...datosCompAnterior, ...datosCompActual];
+    document.getElementById('compKpiLblA').innerText = 'Año Anterior';
+    document.getElementById('compKpiLblB').innerText = 'Año Actual';
+    document.getElementById('compKpiLblDif').innerText = 'Diferencia';
+    document.getElementById('compKpiLblVar').innerText = 'Variación %';
+    document.getElementById('compKpiLblTend').innerText = 'Tendencia';
 
     const mesesA = Array(12).fill(0);
     const mesesB = Array(12).fill(0);
 
-    const provBultos = {};
-    const provEntregas = {};
-    const provSetA = new Set();
-    const provSetB = new Set();
+    const provBultos = {}, provEntregas = {};
+    const provSetA = new Set(), provSetB = new Set();
     let totEntregasB = 0, totBultosB = 0, totPaletasB = 0;
+
+    let totEntregasResumen = 0, totBultosResumen = 0, totPaletasResumen = 0;
+    const provSetResumen = new Set();
 
     dataset.forEach(row => {
         if (tipo === 'proveedores' && esFilaProveedorExcluida(row)) return;
         if (tipo === 'pedidos' && !esPedidoValido(row)) return;
-
         const am = obtenerAnioMesFila(row, tipo);
-        if (!am) return;
-
-        const val = extraerMetricaComparativo(row, tipo, metrica);
-        if (am.anio === anioA) mesesA[am.mes] += val;
-        else if (am.anio === anioB) mesesB[am.mes] += val;
 
         if (tipo === 'proveedores') {
             const prov = String(row['Proveedor'] || row['PROVEEDOR'] || '').trim().toUpperCase();
-            if (prov) {
-                if (am.anio === anioA) provSetA.add(prov);
-                if (am.anio === anioB) provSetB.add(prov);
-            }
             const cajas = getNumber(row, ['N° CAJAS','N° CAJA','CAJAS','CAJA']);
             const ent = getNumber(row, ['N° ENTREGAS','ENTREGAS']) || 1;
             const pal = getNumber(row, ['N° PALLETS','N° PALLET','PALLETS','PALLET']);
-            if (am.anio === anioB) {
-                totEntregasB += ent;
-                totBultosB += cajas;
-                totPaletasB += pal;
+
+            if (am) {
+                const val = extraerMetricaComparativo(row, tipo, metrica);
+                if (am.anio === anioA) mesesA[am.mes] += val;
+                else if (am.anio === anioB) mesesB[am.mes] += val;
+
                 if (prov) {
-                    if (!provBultos[prov]) provBultos[prov] = 0;
-                    provBultos[prov] += cajas;
-                    if (!provEntregas[prov]) provEntregas[prov] = 0;
-                    provEntregas[prov] += ent;
+                    if (am.anio === anioA) provSetA.add(prov);
+                    if (am.anio === anioB) provSetB.add(prov);
+                }
+                if (am.anio === anioB) {
+                    totEntregasB += ent; totBultosB += cajas; totPaletasB += pal;
+                    if (prov) {
+                        provBultos[prov] = (provBultos[prov] || 0) + cajas;
+                        provEntregas[prov] = (provEntregas[prov] || 0) + ent;
+                    }
+                }
+            } else {
+                if (prov) provSetResumen.add(prov);
+                totEntregasResumen += ent; totBultosResumen += cajas; totPaletasResumen += pal;
+                if (prov) {
+                    provBultos[prov] = (provBultos[prov] || 0) + cajas;
+                    provEntregas[prov] = (provEntregas[prov] || 0) + ent;
                 }
             }
+            return;
         }
+
+        if (!am) return;
+        const val = extraerMetricaComparativo(row, tipo, metrica);
+        if (am.anio === anioA) mesesA[am.mes] += val;
+        else if (am.anio === anioB) mesesB[am.mes] += val;
     });
 
-    const totA = mesesA.reduce((s,v)=>s+v,0);
-    const totB = mesesB.reduce((s,v)=>s+v,0);
+    let totA = mesesA.reduce((s,v)=>s+v,0);
+    let totB = mesesB.reduce((s,v)=>s+v,0);
+    if (tipo === 'proveedores' && !hayFechas) {
+        totA = 0;
+        totB = metrica === 'entregas' ? totEntregasResumen : (metrica === 'paletas' ? totPaletasResumen : totBultosResumen);
+    }
+
     const dif = totB - totA;
     const varPct = totA > 0 ? (dif / totA) * 100 : (totB > 0 ? 100 : 0);
 
@@ -5299,11 +5500,17 @@ function renderComparativo() {
         ? '<span class="text-emerald-600">▲ Crecimiento</span>'
         : (dif < 0 ? '<span class="text-red-600">▼ Decrecimiento</span>' : '— Sin cambio');
 
+    // KPIs proveedores
     if (tipo === 'proveedores') {
-        document.getElementById('compKpiProvUnicos').innerText = fmtNum(provSetB.size);
-        document.getElementById('compKpiProvEntregas').innerText = fmtNum(totEntregasB);
-        document.getElementById('compKpiProvBultos').innerText = fmtNum(totBultosB);
-        document.getElementById('compKpiProvPaletas').innerText = fmtNum(totPaletasB);
+        const provUnicos = hayFechas ? provSetB.size : provSetResumen.size;
+        const totalEnt = hayFechas ? totEntregasB : totEntregasResumen;
+        const totalBul = hayFechas ? totBultosB : totBultosResumen;
+        const totalPal = hayFechas ? totPaletasB : totPaletasResumen;
+
+        document.getElementById('compKpiProvUnicos').innerText = fmtNum(provUnicos);
+        document.getElementById('compKpiProvEntregas').innerText = fmtNum(totalEnt);
+        document.getElementById('compKpiProvBultos').innerText = fmtNum(totalBul);
+        document.getElementById('compKpiProvPaletas').innerText = fmtNum(totalPal);
         const topProv = Object.entries(provBultos).sort((a,b)=>b[1]-a[1])[0];
         document.getElementById('compKpiProvTop').innerText = topProv ? `${topProv[0]} (${fmtNum(topProv[1])})` : '—';
 
@@ -5317,7 +5524,7 @@ function renderComparativo() {
                 <td class="p-2 font-semibold">${prov}</td>
                 <td class="p-2 text-right font-bold text-emerald-600">${fmtNum(cajas)}</td>
                 <td class="p-2 text-right">${fmtNum(provEntregas[prov]||0)}</td>
-                <td class="p-2 text-right">${fmtPct(totBultosB>0?(cajas/totBultosB)*100:0,1)}</td>`;
+                <td class="p-2 text-right">${fmtPct(totalBul>0?(cajas/totalBul)*100:0,1)}</td>`;
             tbTop.appendChild(tr);
         });
 
@@ -5325,48 +5532,94 @@ function renderComparativo() {
         if (chartTop10ProvInst) chartTop10ProvInst.destroy();
         chartTop10ProvInst = new Chart(ctxT, {
             type: 'bar',
-            data: {
-                labels: top10.map(t => t[0]),
-                datasets: [{ label: 'N° Cajas', data: top10.map(t => t[1]), backgroundColor: '#10b981', borderRadius: 4 }]
-            },
-            options: {
-                indexAxis: 'y',
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false }, datalabels: { display: false } },
-                scales: { x: { beginAtZero: true }, y: { ticks: { font: { size: 9 } } } }
-            }
+            data: { labels: top10.map(t=>t[0]), datasets: [{ label: 'N° Cajas', data: top10.map(t=>t[1]), backgroundColor: '#10b981', borderRadius: 4 }] },
+            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } }, scales: { x: { beginAtZero: true }, y: { ticks: { font: { size: 9 } } } } }
         });
     }
 
-    const tb = document.getElementById('tb-comparativo');
-    tb.innerHTML = '';
-    MESES_NOMBRES.forEach((m, i) => {
-        const a = mesesA[i], b = mesesB[i];
-        const d = b - a;
-        const vp = a > 0 ? (d / a) * 100 : (b > 0 ? 100 : 0);
-        const tend = d > 0 ? '<span class="text-emerald-600">▲</span>' : (d < 0 ? '<span class="text-red-600">▼</span>' : '—');
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50 border-b';
-        tr.innerHTML = `<td class="p-2 font-medium">${m}</td>
-            <td class="p-2 text-right">${fmtNum(a)}</td>
-            <td class="p-2 text-right text-blue-600 font-semibold">${fmtNum(b)}</td>
-            <td class="p-2 text-right ${d>=0?'text-emerald-600':'text-red-600'} font-bold">${(d>=0?'+':'')+fmtNum(d)}</td>
-            <td class="p-2 text-right">${fmtPct(vp,1)}</td>
-            <td class="p-2 text-center">${tend}</td>`;
-        tb.appendChild(tr);
-    });
-
-    const tf = document.getElementById('tf-comparativo');
-    tf.innerHTML = `<tr>
-        <td class="p-2 border-t-2">TOTAL</td>
-        <td class="p-2 text-right">${fmtNum(totA)}</td>
-        <td class="p-2 text-right text-blue-600">${fmtNum(totB)}</td>
-        <td class="p-2 text-right">${(dif>=0?'+':'')+fmtNum(dif)}</td>
-        <td class="p-2 text-right">${fmtPct(varPct,1)}</td>
-        <td class="p-2 text-center">${dif>0?'▲':(dif<0?'▼':'—')}</td>
+    // Tabla
+    thead.innerHTML = `<tr>
+        <th class="p-2 border">Mes</th>
+        <th class="p-2 border text-right">Año Anterior</th>
+        <th class="p-2 border text-right">Año Actual</th>
+        <th class="p-2 border text-right">Diferencia</th>
+        <th class="p-2 border text-right">Variación %</th>
+        <th class="p-2 border text-center">Tendencia</th>
     </tr>`;
 
+    if (verTodas) {
+        const metricas = tipo === 'proveedores'
+            ? [{key:'entregas',label:'N° Entregas'},{key:'paletas',label:'N° Paletas'},{key:'bultos',label:'N° Bultos (Cajas)'}]
+            : [{key:'pedidos',label:'N° Pedidos'},{key:'bultos',label:'N° Bultos'},{key:'items',label:'N° Ítems'},{key:'valorizado',label:'Valorizado (PREVEN)'}];
+
+        metricas.forEach(m => {
+            let tA = 0, tB = 0;
+            dataset.forEach(row => {
+                if (tipo === 'proveedores' && esFilaProveedorExcluida(row)) return;
+                if (tipo === 'pedidos' && !esPedidoValido(row)) return;
+                const am = obtenerAnioMesFila(row, tipo);
+                if (!am) return;
+                const val = extraerMetricaComparativo(row, tipo, m.key);
+                if (am.anio === anioA) tA += val;
+                else if (am.anio === anioB) tB += val;
+            });
+            const d = tB - tA;
+            const vp = tA > 0 ? (d/tA)*100 : (tB > 0 ? 100 : 0);
+            const tend = d > 0 ? '▲' : (d < 0 ? '▼' : '—');
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50 border-b';
+            tr.innerHTML = `<td class="p-2 font-medium">${m.label}</td>
+                <td class="p-2 text-right">${fmtNum(tA)}</td>
+                <td class="p-2 text-right text-blue-600 font-semibold">${fmtNum(tB)}</td>
+                <td class="p-2 text-right ${d>=0?'text-emerald-600':'text-red-600'} font-bold">${(d>=0?'+':'')+fmtNum(d)}</td>
+                <td class="p-2 text-right">${fmtPct(vp,1)}</td>
+                <td class="p-2 text-center">${tend}</td>`;
+            tb.appendChild(tr);
+        });
+    } else if (tipo === 'proveedores' && !hayFechas) {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 border-b';
+        tr.innerHTML = `<td class="p-2 font-medium">Total archivo</td>
+            <td class="p-2 text-right">—</td>
+            <td class="p-2 text-right text-blue-600 font-semibold">${fmtNum(totB)}</td>
+            <td class="p-2 text-right">—</td>
+            <td class="p-2 text-right">—</td>
+            <td class="p-2 text-center">—</td>`;
+        tb.appendChild(tr);
+    } else {
+        MESES_NOMBRES.forEach((m, i) => {
+            const a = mesesA[i], b = mesesB[i];
+            const d = b - a;
+            const vp = a > 0 ? (d/a)*100 : (b > 0 ? 100 : 0);
+            const tend = d > 0 ? '<span class="text-emerald-600">▲</span>' : (d < 0 ? '<span class="text-red-600">▼</span>' : '—');
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50 border-b';
+            tr.innerHTML = `<td class="p-2 font-medium">${m}</td>
+                <td class="p-2 text-right">${fmtNum(a)}</td>
+                <td class="p-2 text-right text-blue-600 font-semibold">${fmtNum(b)}</td>
+                <td class="p-2 text-right ${d>=0?'text-emerald-600':'text-red-600'} font-bold">${(d>=0?'+':'')+fmtNum(d)}</td>
+                <td class="p-2 text-right">${fmtPct(vp,1)}</td>
+                <td class="p-2 text-center">${tend}</td>`;
+            tb.appendChild(tr);
+        });
+    }
+
+    if (!verTodas) {
+        tf.innerHTML = `<tr>
+            <td class="p-2 border-t-2">TOTAL</td>
+            <td class="p-2 text-right">${fmtNum(totA)}</td>
+            <td class="p-2 text-right text-blue-600">${fmtNum(totB)}</td>
+            <td class="p-2 text-right">${(dif>=0?'+':'')+fmtNum(dif)}</td>
+            <td class="p-2 text-right">${fmtPct(varPct,1)}</td>
+            <td class="p-2 text-center">${dif>0?'▲':(dif<0?'▼':'—')}</td>
+        </tr>`;
+    }
+
+    document.getElementById('compTituloTabla').innerText = 'Tabla Comparativa Mes a Mes';
+    document.getElementById('compTituloGraficoMensual').innerText = 'Comparativo Mensual (Año Anterior vs Año Actual)';
+    document.getElementById('compTituloGraficoVar').innerText = 'Variación % Mensual';
+
+    // Gráficos anuales
     const ctx1 = document.getElementById('chartComparativoMensual').getContext('2d');
     if (chartCompMensualInst) chartCompMensualInst.destroy();
     chartCompMensualInst = new Chart(ctx1, {
@@ -5378,12 +5631,7 @@ function renderComparativo() {
                 { label: `Año ${anioB}`, data: mesesB, backgroundColor: '#3b82f6', borderRadius: 3 }
             ]
         },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { position: 'top' }, datalabels: { display: false } },
-            scales: { x: { grid: { display: false } }, y: { beginAtZero: true } }
-        }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' }, datalabels: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }
     });
 
     const ctx2 = document.getElementById('chartComparativoVariacion').getContext('2d');
@@ -5393,38 +5641,46 @@ function renderComparativo() {
         type: 'line',
         data: {
             labels: MESES_NOMBRES,
-            datasets: [{
-                label: 'Variación %',
-                data: vars,
-                borderColor: '#10b981',
-                backgroundColor: 'rgba(16,185,129,0.2)',
-                fill: true,
-                tension: 0.3,
-                pointRadius: 4,
-                pointBackgroundColor: '#10b981',
-                pointBorderColor: '#fff',
-                pointBorderWidth: 2
-            }]
+            datasets: [{ label: 'Variación %', data: vars, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.2)', fill: true, tension: 0.3, pointRadius: 4, pointBackgroundColor: '#10b981', pointBorderColor: '#fff', pointBorderWidth: 2 }]
         },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false }, datalabels: { display: false } },
-            scales: { x: { grid: { display: false } }, y: { beginAtZero: true } }
-        }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }
     });
 }
 
+// ---------- EXPORTAR ----------
 function exportarComparativoExcel() {
+    const modo = document.getElementById('compModo').value;
     const tipo = document.getElementById('compTipo').value;
     const metrica = document.getElementById('compMetrica').value;
     const anioA = document.getElementById('compAnioAnterior').value;
     const anioB = document.getElementById('compAnioActual').value;
+    const anioMes = document.getElementById('compAnioMes').value;
+    const verTodas = document.getElementById('compVerTodas')?.checked || false;
+
     const tb = document.getElementById('tb-comparativo');
     const rows = [];
     tb.querySelectorAll('tr').forEach(tr => {
         const c = tr.querySelectorAll('td');
-        if (c.length) {
+        if (!c.length) return;
+        if (modo === 'mensual') {
+            rows.push({
+                'Mes': c[0].innerText,
+                'Valor': c[1].innerText,
+                'Mes Anterior': c[2].innerText,
+                'Diferencia': c[3].innerText,
+                'Variación %': c[4].innerText,
+                'Tendencia': c[5].innerText
+            });
+        } else if (verTodas) {
+            rows.push({
+                'Métrica': c[0].innerText,
+                [`Año ${anioA}`]: c[1].innerText,
+                [`Año ${anioB}`]: c[2].innerText,
+                'Diferencia': c[3].innerText,
+                'Variación %': c[4].innerText,
+                'Tendencia': c[5].innerText
+            });
+        } else {
             rows.push({
                 'Mes': c[0].innerText,
                 [`Año ${anioA}`]: c[1].innerText,
@@ -5435,6 +5691,7 @@ function exportarComparativoExcel() {
             });
         }
     });
+
     if (rows.length === 0) { alert('Sin datos para exportar'); return; }
     try {
         const ws = XLSX.utils.json_to_sheet(rows);
@@ -5444,7 +5701,10 @@ function exportarComparativoExcel() {
         const blob = new Blob([wbout], { type: 'application/octet-stream' });
         const l = document.createElement('a');
         l.href = URL.createObjectURL(blob);
-        l.download = `Comparativo_${tipo}_${metrica}_${anioA}_vs_${anioB}.xlsx`;
+        const nombre = modo === 'mensual'
+            ? `Comparativo_${tipo}_${metrica}_${anioMes}_mensual.xlsx`
+            : `Comparativo_${tipo}_${verTodas ? 'TODAS' : metrica}_${anioA}_vs_${anioB}.xlsx`;
+        l.download = nombre;
         document.body.appendChild(l);
         l.click();
         document.body.removeChild(l);
