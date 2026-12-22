@@ -5117,11 +5117,18 @@ document.addEventListener('DOMContentLoaded', () => {
 });
         
 // ================================================================
-// MÓDULO COMPARATIVO (PEDIDOS Y PROVEEDORES)
+// MÓDULO COMPARATIVO (PEDIDOS Y PROVEEDORES) — OPTIMIZADO CON CACHÉ
 // ================================================================
 let datosCompAnterior = [];
 let datosCompActual = [];
 let datosProveedores = [];
+
+let compCache = {
+    proveedores: null,
+    pedidosAnt: null,
+    pedidosAct: null
+};
+
 let chartCompMensualInst = null;
 let chartCompVariacionInst = null;
 let chartTop10ProvInst = null;
@@ -5140,10 +5147,15 @@ function cargarExcelComparativo(event, cual) {
             const ws = wb.Sheets[wb.SheetNames[0]];
             const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
 
-            if (cual === 'pedidos_ant') datosCompAnterior = rows;
-            else if (cual === 'pedidos_act') datosCompActual = rows;
-            else if (cual === 'proveedores') {
+            if (cual === 'pedidos_ant') {
+                datosCompAnterior = rows;
+                compCache.pedidosAnt = procesarDatasetPedidos(rows);
+            } else if (cual === 'pedidos_act') {
+                datosCompActual = rows;
+                compCache.pedidosAct = procesarDatasetPedidos(rows);
+            } else if (cual === 'proveedores') {
                 datosProveedores = rows;
+                compCache.proveedores = procesarDatasetProveedores(rows);
                 document.getElementById('compTipo').value = 'proveedores';
             }
 
@@ -5166,16 +5178,10 @@ function actualizarEstadoCargaComp() {
 
 function detectarAniosComparativo() {
     const anios = new Set();
-    const todas = [...datosCompAnterior, ...datosCompActual, ...datosProveedores];
-    todas.forEach(row => {
-        for (const k of Object.keys(row)) {
-            const uk = normalizarTexto(k);
-            if (uk.includes('FECHA')) {
-                const d = normalizarFecha(row[k]);
-                if (d) anios.add(d.getFullYear());
-            }
-        }
-    });
+    if (compCache.proveedores) compCache.proveedores.anios.forEach(a => anios.add(a));
+    if (compCache.pedidosAnt) compCache.pedidosAnt.anios.forEach(a => anios.add(a));
+    if (compCache.pedidosAct) compCache.pedidosAct.anios.forEach(a => anios.add(a));
+
     const arr = Array.from(anios).sort();
     const inpA = document.getElementById('compAnioAnterior');
     const inpB = document.getElementById('compAnioActual');
@@ -5280,19 +5286,157 @@ function obtenerAnioMesFila(row, tipo) {
     return null;
 }
 
+// ---------- PROCESAMIENTO CON CACHÉ (UNA SOLA VEZ) ----------
+function procesarDatasetProveedores(rows) {
+    const res = {
+        porAnioMes: {},
+        provBultosPorAnio: {},
+        provEntregasPorAnio: {},
+        provUnicosPorAnio: {},
+        anios: []
+    };
+    const aniosSet = new Set();
+
+    for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        if (esFilaProveedorExcluida(row)) continue;
+        const am = obtenerAnioMesFila(row, 'proveedores');
+        if (!am) continue;
+
+        const anio = am.anio, mes = am.mes;
+        aniosSet.add(anio);
+
+        if (!res.porAnioMes[anio]) {
+            res.porAnioMes[anio] = Array.from({length:12}, () => ({ entregas:0, paletas:0, bultos:0 }));
+        }
+        const cajas = getNumber(row, ['N°Cajas', 'N°Caja', 'N° Cajas', 'N° CAJAS', 'CAJAS', 'CAJA']);
+        const ent = getNumber(row, ['N° ENTREGAS','ENTREGAS']) || 1;
+        const pal = getNumber(row, ['N° Pallets', 'N°Pallets', 'N° PALLETS', 'PALLETS', 'PALLET']);
+
+        res.porAnioMes[anio][mes].entregas += ent;
+        res.porAnioMes[anio][mes].paletas += pal;
+        res.porAnioMes[anio][mes].bultos += cajas;
+
+        const prov = String(row['Proveedor'] || row['PROVEEDOR'] || '').trim().toUpperCase();
+        if (prov) {
+            if (!res.provUnicosPorAnio[anio]) res.provUnicosPorAnio[anio] = new Set();
+            res.provUnicosPorAnio[anio].add(prov);
+
+            if (!res.provBultosPorAnio[anio]) res.provBultosPorAnio[anio] = {};
+            res.provBultosPorAnio[anio][prov] = (res.provBultosPorAnio[anio][prov] || 0) + cajas;
+
+            if (!res.provEntregasPorAnio[anio]) res.provEntregasPorAnio[anio] = {};
+            res.provEntregasPorAnio[anio][prov] = (res.provEntregasPorAnio[anio][prov] || 0) + ent;
+        }
+    }
+    res.anios = Array.from(aniosSet).sort();
+    return res;
+}
+
+function procesarDatasetPedidos(rows) {
+    const res = {
+        porAnioMes: {},
+        anios: []
+    };
+    const aniosSet = new Set();
+
+    for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        if (!esPedidoValido(row)) continue;
+        const am = obtenerAnioMesFila(row, 'pedidos');
+        if (!am) continue;
+
+        const anio = am.anio, mes = am.mes;
+        aniosSet.add(anio);
+
+        if (!res.porAnioMes[anio]) {
+            res.porAnioMes[anio] = Array.from({length:12}, () => ({ pedidos:0, bultos:0, items:0, valorizado:0 }));
+        }
+        res.porAnioMes[anio][mes].pedidos += 1;
+        res.porAnioMes[anio][mes].bultos += getNumber(row, ['BULTOS']);
+        res.porAnioMes[anio][mes].items += getNumber(row, ['SKUs','SKU','CANTIDAD','UNIDADES']);
+        res.porAnioMes[anio][mes].valorizado += getNumber(row, ['PREVEN']);
+    }
+    res.anios = Array.from(aniosSet).sort();
+    return res;
+}
+
+// ---------- TOP 10 PROVEEDORES ----------
+function renderTop10Proveedores(anioFiltro) {
+    const cache = compCache.proveedores;
+    if (!cache) return;
+
+    const provBultos = cache.provBultosPorAnio[anioFiltro] || {};
+    const provEntregas = cache.provEntregasPorAnio[anioFiltro] || {};
+    const totalBul = Object.values(provBultos).reduce((s,v)=>s+v,0);
+
+    const top10 = Object.entries(provBultos).sort((a,b)=>b[1]-a[1]).slice(0,10);
+    const tbTop = document.getElementById('tb-top10-proveedores');
+    tbTop.innerHTML = '';
+    top10.forEach(([prov, cajas], i) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 border-b';
+        tr.innerHTML = `<td class="p-2 font-bold text-slate-400">${i+1}</td>
+            <td class="p-2 font-semibold">${prov}</td>
+            <td class="p-2 text-right font-bold text-emerald-600">${fmtNum(cajas)}</td>
+            <td class="p-2 text-right">${fmtNum(provEntregas[prov]||0)}</td>
+            <td class="p-2 text-right">${fmtPct(totalBul>0?(cajas/totalBul)*100:0,1)}</td>`;
+        tbTop.appendChild(tr);
+    });
+
+    const ctxT = document.getElementById('chartTop10Proveedores').getContext('2d');
+    if (chartTop10ProvInst) chartTop10ProvInst.destroy();
+    chartTop10ProvInst = new Chart(ctxT, {
+        type: 'bar',
+        data: {
+            labels: top10.map(t=>t[0]),
+            datasets: [{ label: 'N° Cajas', data: top10.map(t=>t[1]), backgroundColor: '#10b981', borderRadius: 4 }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { right: 40 } },
+            plugins: {
+                legend: { display: false },
+                datalabels: {
+                    display: true, color: '#065f46', font: { size: 9, weight: 'bold' },
+                    formatter: v => v > 0 ? fmtNum(v) : '',
+                    anchor: 'end', align: 'end', offset: 4
+                }
+            },
+            scales: { x: { beginAtZero: true }, y: { ticks: { font: { size: 9 } } } }
+        }
+    });
+}
+
+// ---------- OBTENER CACHE SEGÚN TIPO ----------
+function obtenerCacheTipo(tipo, anio) {
+    if (tipo === 'proveedores') {
+        return compCache.proveedores ? compCache.proveedores.porAnioMes[anio] : null;
+    }
+    // Pedidos: unimos ambos años en un solo array de 12 meses
+    const cA = compCache.pedidosAnt ? compCache.pedidosAnt.porAnioMes[anio] : null;
+    const cB = compCache.pedidosAct ? compCache.pedidosAct.porAnioMes[anio] : null;
+    if (!cA && !cB) return null;
+    return Array.from({length:12}, (_, i) => {
+        const a = cA ? cA[i] : { pedidos:0, bultos:0, items:0, valorizado:0 };
+        const b = cB ? cB[i] : { pedidos:0, bultos:0, items:0, valorizado:0 };
+        return {
+            pedidos: a.pedidos + b.pedidos,
+            bultos: a.bultos + b.bultos,
+            items: a.items + b.items,
+            valorizado: a.valorizado + b.valorizado
+        };
+    });
+}
+
 // ---------- RENDER PRINCIPAL ----------
 function renderComparativo() {
     const modo = document.getElementById('compModo').value;
     const tipo = document.getElementById('compTipo').value;
     const metrica = document.getElementById('compMetrica').value;
     const verTodas = document.getElementById('compVerTodas')?.checked || false;
-
-    const dataset = tipo === 'proveedores' ? datosProveedores : [...datosCompAnterior, ...datosCompActual];
-
-    let hayFechas = false;
-    for (const row of dataset) {
-        if (obtenerAnioMesFila(row, tipo)) { hayFechas = true; break; }
-    }
 
     const tb = document.getElementById('tb-comparativo');
     const tf = document.getElementById('tf-comparativo');
@@ -5303,76 +5447,102 @@ function renderComparativo() {
     // ============ MODO MENSUAL (COMPORTAMIENTO ANUAL) ============
     if (modo === 'mensual') {
         const anio = parseInt(document.getElementById('compAnioMes').value);
-        const meses = Array(12).fill(0);
+        const cacheAnio = obtenerCacheTipo(tipo, anio);
 
-        dataset.forEach(row => {
-            if (tipo === 'proveedores' && esFilaProveedorExcluida(row)) return;
-            if (tipo === 'pedidos' && !esPedidoValido(row)) return;
-            const am = obtenerAnioMesFila(row, tipo);
-            if (!am || am.anio !== anio) return;
-            meses[am.mes] += extraerMetricaComparativo(row, tipo, metrica);
-        });
+        if (tipo === 'proveedores') renderTop10Proveedores(anio);
 
-        const totalAnual = meses.reduce((s,v)=>s+v,0);
-        const mesesConDato = meses.filter(v => v > 0);
-        const promedio = mesesConDato.length > 0 ? totalAnual / mesesConDato.length : 0;
-        const pico = Math.max(...meses);
-        const mesPico = MESES_NOMBRES[meses.indexOf(pico)] || '—';
-        const valleArr = meses.filter(v => v > 0);
-        const valle = valleArr.length > 0 ? Math.min(...valleArr) : 0;
-        const mesValle = valle > 0 ? MESES_NOMBRES[meses.indexOf(valle)] : '—';
-        const primerVal = meses.find(v => v > 0) || 0;
-        const ultimoVal = [...meses].reverse().find(v => v > 0) || 0;
-        const tendGen = primerVal > 0 ? ((ultimoVal - primerVal) / primerVal) * 100 : 0;
+        const mesesGraf = Array(12).fill(0);
+        if (cacheAnio) {
+            for (let i = 0; i < 12; i++) mesesGraf[i] = cacheAnio[i][metrica] || 0;
+        }
 
-        document.getElementById('compKpiLblA').innerText = 'Total Año';
-        document.getElementById('compKpiLblB').innerText = 'Promedio Mensual';
-        document.getElementById('compKpiLblDif').innerText = 'Pico';
-        document.getElementById('compKpiLblVar').innerText = 'Valle';
-        document.getElementById('compKpiLblTend').innerText = 'Tendencia General';
-        document.getElementById('compKpiAnterior').innerText = fmtNum(totalAnual);
-        document.getElementById('compKpiActual').innerText = fmtDec(promedio, 1);
-        document.getElementById('compKpiDif').innerText = `${fmtNum(pico)} (${mesPico})`;
-        document.getElementById('compKpiVar').innerText = `${fmtNum(valle)} (${mesValle})`;
-        document.getElementById('compKpiTend').innerHTML = tendGen > 0
-            ? `<span class="text-emerald-600">▲ +${fmtDec(tendGen,1)}%</span>`
-            : (tendGen < 0 ? `<span class="text-red-600">▼ ${fmtDec(tendGen,1)}%</span>` : '— Sin cambio');
+        if (verTodas) {
+            const metricas = tipo === 'proveedores'
+                ? [{key:'entregas',label:'N° Entregas'},{key:'paletas',label:'N° Paletas'},{key:'bultos',label:'N° Bultos (Cajas)'}]
+                : [{key:'pedidos',label:'N° Pedidos'},{key:'bultos',label:'N° Bultos'},{key:'items',label:'N° Ítems'},{key:'valorizado',label:'Valorizado (PREVEN)'}];
 
-        thead.innerHTML = `<tr>
-            <th class="p-2 border">Mes</th>
-            <th class="p-2 border text-right">Valor</th>
-            <th class="p-2 border text-right">Mes Anterior</th>
-            <th class="p-2 border text-right">Diferencia</th>
-            <th class="p-2 border text-right">Variación %</th>
-            <th class="p-2 border text-center">Tendencia</th>
-        </tr>`;
+            thead.innerHTML = `<tr>
+                <th class="p-2 border">Métrica</th>
+                ${MESES_NOMBRES.map(m => `<th class="p-2 border text-right">${m.substring(0,3)}</th>`).join('')}
+                <th class="p-2 border text-right">Total</th>
+            </tr>`;
 
-        meses.forEach((v, i) => {
-            const prev = i > 0 ? meses[i-1] : 0;
-            const dif = i > 0 ? v - prev : 0;
-            const vp = i > 0 && prev > 0 ? (dif / prev) * 100 : (i > 0 && v > 0 ? 100 : 0);
-            const tend = i === 0 ? '—' : (dif > 0 ? '▲' : (dif < 0 ? '▼' : '—'));
-            const tr = document.createElement('tr');
-            tr.className = 'hover:bg-slate-50 border-b';
-            tr.innerHTML = `<td class="p-2 font-medium">${MESES_NOMBRES[i]}</td>
-                <td class="p-2 text-right font-semibold text-blue-600">${fmtNum(v)}</td>
-                <td class="p-2 text-right">${i > 0 ? fmtNum(prev) : '—'}</td>
-                <td class="p-2 text-right ${dif>=0?'text-emerald-600':'text-red-600'} font-bold">${i > 0 ? ((dif>=0?'+':'')+fmtNum(dif)) : '—'}</td>
-                <td class="p-2 text-right">${i > 0 ? fmtPct(vp,1) : '—'}</td>
-                <td class="p-2 text-center">${tend}</td>`;
-            tb.appendChild(tr);
-        });
+            metricas.forEach(m => {
+                const meses = Array(12).fill(0);
+                if (cacheAnio) {
+                    for (let i = 0; i < 12; i++) meses[i] = cacheAnio[i][m.key] || 0;
+                }
+                const total = meses.reduce((s,v)=>s+v,0);
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 border-b';
+                tr.innerHTML = `<td class="p-2 font-semibold">${m.label}</td>` +
+                    meses.map(v => `<td class="p-2 text-right">${fmtNum(v)}</td>`).join('') +
+                    `<td class="p-2 text-right font-bold text-blue-600">${fmtNum(total)}</td>`;
+                tb.appendChild(tr);
+            });
+            document.getElementById('compTituloTabla').innerText = `Todas las Métricas - Año ${anio}`;
+        } else {
+            const totalAnual = mesesGraf.reduce((s,v)=>s+v,0);
+            const mesesConDato = mesesGraf.filter(v => v > 0);
+            const promedio = mesesConDato.length > 0 ? totalAnual / mesesConDato.length : 0;
+            const pico = Math.max(...mesesGraf);
+            const mesPico = MESES_NOMBRES[mesesGraf.indexOf(pico)] || '—';
+            const valleArr = mesesGraf.filter(v => v > 0);
+            const valle = valleArr.length > 0 ? Math.min(...valleArr) : 0;
+            const mesValle = valle > 0 ? MESES_NOMBRES[mesesGraf.indexOf(valle)] : '—';
+            const primerVal = mesesGraf.find(v => v > 0) || 0;
+            const ultimoVal = [...mesesGraf].reverse().find(v => v > 0) || 0;
+            const tendGen = primerVal > 0 ? ((ultimoVal - primerVal) / primerVal) * 100 : 0;
 
-        tf.innerHTML = `<tr>
-            <td class="p-2 border-t-2">TOTAL ${anio}</td>
-            <td class="p-2 text-right">${fmtNum(totalAnual)}</td>
-            <td class="p-2 text-right">—</td>
-            <td class="p-2 text-right">—</td>
-            <td class="p-2 text-right">—</td>
-            <td class="p-2 text-right">—</td>
-        </tr>`;
+            document.getElementById('compKpiLblA').innerText = 'Total Año';
+            document.getElementById('compKpiLblB').innerText = 'Promedio Mensual';
+            document.getElementById('compKpiLblDif').innerText = 'Pico';
+            document.getElementById('compKpiLblVar').innerText = 'Valle';
+            document.getElementById('compKpiLblTend').innerText = 'Tendencia General';
+            document.getElementById('compKpiAnterior').innerText = fmtNum(totalAnual);
+            document.getElementById('compKpiActual').innerText = fmtDec(promedio, 1);
+            document.getElementById('compKpiDif').innerText = `${fmtNum(pico)} (${mesPico})`;
+            document.getElementById('compKpiVar').innerText = `${fmtNum(valle)} (${mesValle})`;
+            document.getElementById('compKpiTend').innerHTML = tendGen > 0
+                ? `<span class="text-emerald-600">▲ +${fmtDec(tendGen,1)}%</span>`
+                : (tendGen < 0 ? `<span class="text-red-600">▼ ${fmtDec(tendGen,1)}%</span>` : '— Sin cambio');
 
-        document.getElementById('compTituloTabla').innerText = `Comportamiento Anual ${anio} (mes a mes)`;
+            thead.innerHTML = `<tr>
+                <th class="p-2 border">Mes</th>
+                <th class="p-2 border text-right">Valor</th>
+                <th class="p-2 border text-right">Mes Anterior</th>
+                <th class="p-2 border text-right">Diferencia</th>
+                <th class="p-2 border text-right">Variación %</th>
+                <th class="p-2 border text-center">Tendencia</th>
+            </tr>`;
+
+            mesesGraf.forEach((v, i) => {
+                const prev = i > 0 ? mesesGraf[i-1] : 0;
+                const dif = i > 0 ? v - prev : 0;
+                const vp = i > 0 && prev > 0 ? (dif / prev) * 100 : (i > 0 && v > 0 ? 100 : 0);
+                const tend = i === 0 ? '—' : (dif > 0 ? '▲' : (dif < 0 ? '▼' : '—'));
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 border-b';
+                tr.innerHTML = `<td class="p-2 font-medium">${MESES_NOMBRES[i]}</td>
+                    <td class="p-2 text-right font-semibold text-blue-600">${fmtNum(v)}</td>
+                    <td class="p-2 text-right">${i > 0 ? fmtNum(prev) : '—'}</td>
+                    <td class="p-2 text-right ${dif>=0?'text-emerald-600':'text-red-600'} font-bold">${i > 0 ? ((dif>=0?'+':'')+fmtNum(dif)) : '—'}</td>
+                    <td class="p-2 text-right">${i > 0 ? fmtPct(vp,1) : '—'}</td>
+                    <td class="p-2 text-center">${tend}</td>`;
+                tb.appendChild(tr);
+            });
+
+            tf.innerHTML = `<tr>
+                <td class="p-2 border-t-2">TOTAL ${anio}</td>
+                <td class="p-2 text-right">${fmtNum(totalAnual)}</td>
+                <td class="p-2 text-right">—</td>
+                <td class="p-2 text-right">—</td>
+                <td class="p-2 text-right">—</td>
+                <td class="p-2 text-right">—</td>
+            </tr>`;
+            document.getElementById('compTituloTabla').innerText = `Comportamiento Anual ${anio} (mes a mes)`;
+        }
+
         document.getElementById('compTituloGraficoMensual').innerText = `Evolución Mensual ${anio}`;
         document.getElementById('compTituloGraficoVar').innerText = `Variación % Mes a Mes ${anio}`;
 
@@ -5382,16 +5552,28 @@ function renderComparativo() {
             type: 'bar',
             data: {
                 labels: MESES_NOMBRES,
-                datasets: [{ label: `Año ${anio}`, data: meses, backgroundColor: '#3b82f6', borderRadius: 4 }]
+                datasets: [{ label: `Año ${anio}`, data: mesesGraf, backgroundColor: '#3b82f6', borderRadius: 4 }]
             },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' }, datalabels: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                layout: { padding: { top: 22 } },
+                plugins: {
+                    legend: { position: 'top' },
+                    datalabels: {
+                        display: true, color: '#1e3a8a', font: { size: 9, weight: 'bold' },
+                        formatter: v => v > 0 ? fmtNum(v) : '',
+                        anchor: 'end', align: 'top', offset: 3, clip: false
+                    }
+                },
+                scales: { x: { grid: { display: false } }, y: { beginAtZero: true } }
+            }
         });
 
         const ctx2 = document.getElementById('chartComparativoVariacion').getContext('2d');
         if (chartCompVariacionInst) chartCompVariacionInst.destroy();
-        const vars = meses.map((v, i) => {
+        const vars = mesesGraf.map((v, i) => {
             if (i === 0) return 0;
-            const prev = meses[i-1];
+            const prev = mesesGraf[i-1];
             return prev > 0 ? ((v - prev) / prev) * 100 : (v > 0 ? 100 : 0);
         });
         chartCompVariacionInst = new Chart(ctx2, {
@@ -5400,7 +5582,19 @@ function renderComparativo() {
                 labels: MESES_NOMBRES,
                 datasets: [{ label: 'Variación %', data: vars, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.2)', fill: true, tension: 0.3, pointRadius: 4, pointBackgroundColor: '#10b981', pointBorderColor: '#fff', pointBorderWidth: 2 }]
             },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                layout: { padding: { top: 22 } },
+                plugins: {
+                    legend: { display: false },
+                    datalabels: {
+                        display: true, color: '#065f46', font: { size: 9, weight: 'bold' },
+                        formatter: v => (v !== 0 ? fmtDec(v, 1) + '%' : ''),
+                        anchor: 'end', align: 'top', offset: 3, clip: false
+                    }
+                },
+                scales: { x: { grid: { display: false } }, y: { beginAtZero: true } }
+            }
         });
 
         return;
@@ -5416,67 +5610,17 @@ function renderComparativo() {
     document.getElementById('compKpiLblVar').innerText = 'Variación %';
     document.getElementById('compKpiLblTend').innerText = 'Tendencia';
 
+    const cacheA = obtenerCacheTipo(tipo, anioA);
+    const cacheB = obtenerCacheTipo(tipo, anioB);
+
     const mesesA = Array(12).fill(0);
     const mesesB = Array(12).fill(0);
 
-    const provBultos = {}, provEntregas = {};
-    const provSetA = new Set(), provSetB = new Set();
-    let totEntregasB = 0, totBultosB = 0, totPaletasB = 0;
+    if (cacheA) for (let i = 0; i < 12; i++) mesesA[i] = cacheA[i][metrica] || 0;
+    if (cacheB) for (let i = 0; i < 12; i++) mesesB[i] = cacheB[i][metrica] || 0;
 
-    let totEntregasResumen = 0, totBultosResumen = 0, totPaletasResumen = 0;
-    const provSetResumen = new Set();
-
-    dataset.forEach(row => {
-        if (tipo === 'proveedores' && esFilaProveedorExcluida(row)) return;
-        if (tipo === 'pedidos' && !esPedidoValido(row)) return;
-        const am = obtenerAnioMesFila(row, tipo);
-
-        if (tipo === 'proveedores') {
-            const prov = String(row['Proveedor'] || row['PROVEEDOR'] || '').trim().toUpperCase();
-            const cajas = getNumber(row, ['N°Cajas', 'N°Caja', 'N° Cajas', 'N° CAJAS', 'CAJAS', 'CAJA']);
-            const ent = getNumber(row, ['N° ENTREGAS','ENTREGAS']) || 1;
-            const pal = getNumber(row, ['N° Pallets', 'N°Pallets', 'N° PALLETS', 'PALLETS', 'PALLET']);
-
-            if (am) {
-                const val = extraerMetricaComparativo(row, tipo, metrica);
-                if (am.anio === anioA) mesesA[am.mes] += val;
-                else if (am.anio === anioB) mesesB[am.mes] += val;
-
-                if (prov) {
-                    if (am.anio === anioA) provSetA.add(prov);
-                    if (am.anio === anioB) provSetB.add(prov);
-                }
-                if (am.anio === anioB) {
-                    totEntregasB += ent; totBultosB += cajas; totPaletasB += pal;
-                    if (prov) {
-                        provBultos[prov] = (provBultos[prov] || 0) + cajas;
-                        provEntregas[prov] = (provEntregas[prov] || 0) + ent;
-                    }
-                }
-            } else {
-                if (prov) provSetResumen.add(prov);
-                totEntregasResumen += ent; totBultosResumen += cajas; totPaletasResumen += pal;
-                if (prov) {
-                    provBultos[prov] = (provBultos[prov] || 0) + cajas;
-                    provEntregas[prov] = (provEntregas[prov] || 0) + ent;
-                }
-            }
-            return;
-        }
-
-        if (!am) return;
-        const val = extraerMetricaComparativo(row, tipo, metrica);
-        if (am.anio === anioA) mesesA[am.mes] += val;
-        else if (am.anio === anioB) mesesB[am.mes] += val;
-    });
-
-    let totA = mesesA.reduce((s,v)=>s+v,0);
-    let totB = mesesB.reduce((s,v)=>s+v,0);
-    if (tipo === 'proveedores' && !hayFechas) {
-        totA = 0;
-        totB = metrica === 'entregas' ? totEntregasResumen : (metrica === 'paletas' ? totPaletasResumen : totBultosResumen);
-    }
-
+    const totA = mesesA.reduce((s,v)=>s+v,0);
+    const totB = mesesB.reduce((s,v)=>s+v,0);
     const dif = totB - totA;
     const varPct = totA > 0 ? (dif / totA) * 100 : (totB > 0 ? 100 : 0);
 
@@ -5488,40 +5632,29 @@ function renderComparativo() {
         ? '<span class="text-emerald-600">▲ Crecimiento</span>'
         : (dif < 0 ? '<span class="text-red-600">▼ Decrecimiento</span>' : '— Sin cambio');
 
-    if (tipo === 'proveedores') {
-        const provUnicos = hayFechas ? provSetB.size : provSetResumen.size;
-        const totalEnt = hayFechas ? totEntregasB : totEntregasResumen;
-        const totalBul = hayFechas ? totBultosB : totBultosResumen;
-        const totalPal = hayFechas ? totPaletasB : totPaletasResumen;
+    // KPIs proveedores
+    if (tipo === 'proveedores' && compCache.proveedores) {
+        const provBultos = compCache.proveedores.provBultosPorAnio[anioB] || {};
+        const provEntregas = compCache.proveedores.provEntregasPorAnio[anioB] || {};
+        const provSet = compCache.proveedores.provUnicosPorAnio[anioB] || new Set();
 
-        document.getElementById('compKpiProvUnicos').innerText = fmtNum(provUnicos);
+        const totalBul = Object.values(provBultos).reduce((s,v)=>s+v,0);
+        const totalEnt = Object.values(provEntregas).reduce((s,v)=>s+v,0);
+        const totalPal = mesesB.reduce((s,v)=>s+v,0); // si metrica es paletas, ya es total; si no, calculamos abajo
+
+        // Calcular paletas reales del año
+        let realPaletas = 0;
+        const cachePB = compCache.proveedores.porAnioMes[anioB];
+        if (cachePB) realPaletas = cachePB.reduce((s,m)=>s+m.paletas,0);
+
+        document.getElementById('compKpiProvUnicos').innerText = fmtNum(provSet.size);
         document.getElementById('compKpiProvEntregas').innerText = fmtNum(totalEnt);
         document.getElementById('compKpiProvBultos').innerText = fmtNum(totalBul);
-        document.getElementById('compKpiProvPaletas').innerText = fmtNum(totalPal);
+        document.getElementById('compKpiProvPaletas').innerText = fmtNum(realPaletas);
         const topProv = Object.entries(provBultos).sort((a,b)=>b[1]-a[1])[0];
         document.getElementById('compKpiProvTop').innerText = topProv ? `${topProv[0]} (${fmtNum(topProv[1])})` : '—';
 
-        const top10 = Object.entries(provBultos).sort((a,b)=>b[1]-a[1]).slice(0,10);
-        const tbTop = document.getElementById('tb-top10-proveedores');
-        tbTop.innerHTML = '';
-        top10.forEach(([prov, cajas], i) => {
-            const tr = document.createElement('tr');
-            tr.className = 'hover:bg-slate-50 border-b';
-            tr.innerHTML = `<td class="p-2 font-bold text-slate-400">${i+1}</td>
-                <td class="p-2 font-semibold">${prov}</td>
-                <td class="p-2 text-right font-bold text-emerald-600">${fmtNum(cajas)}</td>
-                <td class="p-2 text-right">${fmtNum(provEntregas[prov]||0)}</td>
-                <td class="p-2 text-right">${fmtPct(totalBul>0?(cajas/totalBul)*100:0,1)}</td>`;
-            tbTop.appendChild(tr);
-        });
-
-        const ctxT = document.getElementById('chartTop10Proveedores').getContext('2d');
-        if (chartTop10ProvInst) chartTop10ProvInst.destroy();
-        chartTop10ProvInst = new Chart(ctxT, {
-            type: 'bar',
-            data: { labels: top10.map(t=>t[0]), datasets: [{ label: 'N° Cajas', data: top10.map(t=>t[1]), backgroundColor: '#10b981', borderRadius: 4 }] },
-            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } }, scales: { x: { beginAtZero: true }, y: { ticks: { font: { size: 9 } } } } }
-        });
+        renderTop10Proveedores(anioB);
     }
 
     thead.innerHTML = `<tr>
@@ -5540,15 +5673,8 @@ function renderComparativo() {
 
         metricas.forEach(m => {
             let tA = 0, tB = 0;
-            dataset.forEach(row => {
-                if (tipo === 'proveedores' && esFilaProveedorExcluida(row)) return;
-                if (tipo === 'pedidos' && !esPedidoValido(row)) return;
-                const am = obtenerAnioMesFila(row, tipo);
-                if (!am) return;
-                const val = extraerMetricaComparativo(row, tipo, m.key);
-                if (am.anio === anioA) tA += val;
-                else if (am.anio === anioB) tB += val;
-            });
+            if (cacheA) tA = cacheA.reduce((s,mm)=>s+(mm[m.key]||0),0);
+            if (cacheB) tB = cacheB.reduce((s,mm)=>s+(mm[m.key]||0),0);
             const d = tB - tA;
             const vp = tA > 0 ? (d/tA)*100 : (tB > 0 ? 100 : 0);
             const tend = d > 0 ? '▲' : (d < 0 ? '▼' : '—');
@@ -5562,16 +5688,6 @@ function renderComparativo() {
                 <td class="p-2 text-center">${tend}</td>`;
             tb.appendChild(tr);
         });
-    } else if (tipo === 'proveedores' && !hayFechas) {
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50 border-b';
-        tr.innerHTML = `<td class="p-2 font-medium">Total archivo</td>
-            <td class="p-2 text-right">—</td>
-            <td class="p-2 text-right text-blue-600 font-semibold">${fmtNum(totB)}</td>
-            <td class="p-2 text-right">—</td>
-            <td class="p-2 text-right">—</td>
-            <td class="p-2 text-center">—</td>`;
-        tb.appendChild(tr);
     } else {
         MESES_NOMBRES.forEach((m, i) => {
             const a = mesesA[i], b = mesesB[i];
@@ -5588,9 +5704,7 @@ function renderComparativo() {
                 <td class="p-2 text-center">${tend}</td>`;
             tb.appendChild(tr);
         });
-    }
 
-    if (!verTodas) {
         tf.innerHTML = `<tr>
             <td class="p-2 border-t-2">TOTAL</td>
             <td class="p-2 text-right">${fmtNum(totA)}</td>
@@ -5616,7 +5730,19 @@ function renderComparativo() {
                 { label: `Año ${anioB}`, data: mesesB, backgroundColor: '#3b82f6', borderRadius: 3 }
             ]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' }, datalabels: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            layout: { padding: { top: 22 } },
+            plugins: {
+                legend: { position: 'top' },
+                datalabels: {
+                    display: true, color: '#1e293b', font: { size: 8, weight: 'bold' },
+                    formatter: v => v > 0 ? fmtNum(v) : '',
+                    anchor: 'end', align: 'top', offset: 2, clip: false
+                }
+            },
+            scales: { x: { grid: { display: false } }, y: { beginAtZero: true } }
+        }
     });
 
     const ctx2 = document.getElementById('chartComparativoVariacion').getContext('2d');
@@ -5628,7 +5754,19 @@ function renderComparativo() {
             labels: MESES_NOMBRES,
             datasets: [{ label: 'Variación %', data: vars, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.2)', fill: true, tension: 0.3, pointRadius: 4, pointBackgroundColor: '#10b981', pointBorderColor: '#fff', pointBorderWidth: 2 }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            layout: { padding: { top: 22 } },
+            plugins: {
+                legend: { display: false },
+                datalabels: {
+                    display: true, color: '#065f46', font: { size: 9, weight: 'bold' },
+                    formatter: v => (v !== 0 ? fmtDec(v, 1) + '%' : ''),
+                    anchor: 'end', align: 'top', offset: 3, clip: false
+                }
+            },
+            scales: { x: { grid: { display: false } }, y: { beginAtZero: true } }
+        }
     });
 }
 
